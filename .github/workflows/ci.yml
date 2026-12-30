@@ -35,25 +35,26 @@ jobs:
           test -s main.js
           test -s manifest.json
           test -s styles.css
-          node -e '
-            const m = require("./manifest.json");
-            if (m.id !== "tinyasr-dictation") throw new Error("manifest.id");
-            if (m.isDesktopOnly !== false) throw new Error("isDesktopOnly must be false");
-            if (!/^[0-9]+\.[0-9]+\.[0-9]+$/.test(m.version)) throw new Error("manifest.version");
-            if (!m.description.endsWith(".") || m.description.length > 250) throw new Error("description");
-            const src = require("fs").readFileSync("main.js", "utf8");
-            // No Node/Electron runtime APIs: this plugin must remain cross-platform (isDesktopOnly false).
-            const forbidden = [
-              /(^|[^.\w])require\s*\(\s*["\x27](?!obsidian["\x27]|@codemirror\/|@lezer\/)/,
-              /\bfrom\s+["\x27](?:node:|electron|fs|path|child_process|os|net|http|https|crypto|stream)\b/,
-              /\bimport\s*\(\s*["\x27](?:node:|electron|fs|path|child_process|os|net|http|https|crypto|stream)\b/,
-              /window\.require\b/,
-              /\bsetDisplayMediaRequestHandler\b/,
-              /\bgetDisplayMediaRequestHandler\b/,
-            ];
-            for (const re of forbidden) { if (re.test(src)) throw new Error("forbidden host API in main.js: " + re); }
-            console.log("main.js", src.length, "bytes; manifest", m.version);
-          '
+          node --input-type=commonjs - <<'NODE'
+          const fs = require('fs');
+          const m = JSON.parse(fs.readFileSync('./manifest.json', 'utf8'));
+          if (m.id !== 'tinyasr-dictation') throw new Error('manifest.id');
+          if (m.isDesktopOnly !== false) throw new Error('isDesktopOnly must be false');
+          if (!/^[0-9]+\.[0-9]+\.[0-9]+$/.test(m.version)) throw new Error('manifest.version');
+          if (!m.description.endsWith('.') || m.description.length > 250) throw new Error('description');
+          const src = fs.readFileSync('main.js', 'utf8');
+          // No Node/Electron runtime APIs: this plugin must remain cross-platform (isDesktopOnly false).
+          const forbidden = [
+            /(^|[^.\w])require\s*\(\s*["'](?!obsidian["']|@codemirror\/|@lezer\/)/,
+            /\bfrom\s+["'](?:node:|electron|fs|path|child_process|os|net|http|https|crypto|stream)\b/,
+            /\bimport\s*\(\s*["'](?:node:|electron|fs|path|child_process|os|net|http|https|crypto|stream)\b/,
+            /window\.require\b/,
+            /\bsetDisplayMediaRequestHandler\b/,
+            /\bgetDisplayMediaRequestHandler\b/,
+          ];
+          for (const re of forbidden) { if (re.test(src)) throw new Error('forbidden host API in main.js: ' + re); }
+          console.log('main.js', src.length, 'bytes; manifest', m.version);
+          NODE
       - uses: actions/upload-artifact@v4
         with:
           name: plugin-build
