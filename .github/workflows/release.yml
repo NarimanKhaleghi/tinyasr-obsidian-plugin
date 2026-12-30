@@ -1,0 +1,47 @@
+name: Release
+
+on:
+  push:
+    tags: ["[0-9]+.[0-9]+.[0-9]+"]
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    name: Build and publish the plugin files
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm install
+      - run: npm run lint
+      - run: npm run typecheck
+      - run: npm test
+      - run: npm run build
+      - name: Tag, manifest and versions.json agree
+        run: |
+          tag="${GITHUB_REF_NAME}"
+          v=$(node -p "require('./manifest.json').version")
+          if [ "$tag" != "$v" ]; then echo "tag $tag != manifest $v"; exit 1; fi
+          node -e "const m=require('./manifest.json');const vv=require('./versions.json');if(!vv[m.version])throw new Error('versions.json lacks '+m.version)"
+      - name: Verify pinned assets
+        run: node scripts/verify-assets.mjs
+        env:
+          NODE_OPTIONS: --max-old-space-size=4096
+      - name: Install test in a scratch vault
+        run: |
+          mkdir -p "scratch-vault/.obsidian/plugins/tinyasr-dictation"
+          cp main.js manifest.json styles.css "scratch-vault/.obsidian/plugins/tinyasr-dictation/"
+          ls -la "scratch-vault/.obsidian/plugins/tinyasr-dictation"
+      - name: Create the GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" \
+            --title "TinyASR Dictation $GITHUB_REF_NAME" \
+            --notes-file CHANGELOG.md \
+            main.js manifest.json styles.css

@@ -1,0 +1,391 @@
+{
+	"af": {
+		"name": "Afrikaans",
+		"nativeName": "Afrikaans"
+	},
+	"am": {
+		"name": "Amharic",
+		"nativeName": "አማርኛ"
+	},
+	"ar": {
+		"name": "Arabic",
+		"nativeName": "العربية"
+	},
+	"ar-DZ": {
+		"name": "Arabic (Algeria)",
+		"nativeName": "العربية (الجزائر)"
+	},
+	"ar-EG": {
+		"name": "Arabic (Egypt)",
+		"nativeName": "العربية (مصر)"
+	},
+	"ar-Gulf": {
+		"name": "Gulf Arabic",
+		"nativeName": "العربية الخليجية",
+		"note": "Saudi Arabia, UAE, Kuwait, Qatar, Bahrain, Oman"
+	},
+	"ar-IQ": {
+		"name": "Arabic (Iraq)",
+		"nativeName": "العربية (العراق)"
+	},
+	"ar-LY": {
+		"name": "Arabic (Libya)",
+		"nativeName": "العربية (ليبيا)"
+	},
+	"ar-Levantine": {
+		"name": "Levantine Arabic",
+		"nativeName": "العربية الشامية",
+		"note": "Syria, Lebanon, Jordan, Palestine"
+	},
+	"ar-MA": {
+		"name": "Arabic (Morocco)",
+		"nativeName": "العربية (المغرب)"
+	},
+	"ar-MR": {
+		"name": "Arabic (Mauritania)",
+		"nativeName": "العربية (موريتانيا)"
+	},
+	"ar-SD": {
+		"name": "Arabic (Sudan)",
+		"nativeName": "العربية (السودان)"
+	},
+	"ar-TN": {
+		"name": "Arabic (Tunisia)",
+		"nativeName": "العربية (تونس)"
+	},
+	"ar-YE": {
+		"name": "Arabic (Yemen)",
+		"nativeName": "العربية (اليمن)"
+	},
+	"as": {
+		"name": "Assamese",
+		"nativeName": "অসমীয়া"
+	},
+	"az": {
+		"name": "Azerbaijani",
+		"nativeName": "azərbaycan"
+	},
+	"ba": {
+		"name": "Bashkir",
+		"nativeName": "башҡорт"
+	},
+	"be": {
+		"name": "Belarusian",
+		"nativeName": "беларуская"
+	},
+	"bg": {
+		"name": "Bulgarian",
+		"nativeName": "български"
+	},
+	"bn": {
+		"name": "Bangla",
+		"nativeName": "বাংলা"
+	},
+	"bs": {
+		"name": "Bosnian",
+		"nativeName": "bosanski"
+	},
+	"cs": {
+		"name": "Czech",
+		"nativeName": "čeština"
+	},
+	"da": {
+		"name": "Danish",
+		"nativeName": "dansk"
+	},
+	"de": {
+		"name": "German",
+		"nativeName": "Deutsch"
+	},
+	"el": {
+		"name": "Greek",
+		"nativeName": "Ελληνικά"
+	},
+	"en": {
+		"name": "English",
+		"nativeName": "English"
+	},
+	"es": {
+		"name": "Spanish",
+		"nativeName": "español"
+	},
+	"et": {
+		"name": "Estonian",
+		"nativeName": "eesti"
+	},
+	"fa": {
+		"name": "Persian",
+		"nativeName": "فارسی"
+	},
+	"fi": {
+		"name": "Finnish",
+		"nativeName": "suomi"
+	},
+	"fr": {
+		"name": "French",
+		"nativeName": "français"
+	},
+	"gu": {
+		"name": "Gujarati",
+		"nativeName": "ગુજરાતી"
+	},
+	"he": {
+		"name": "Hebrew",
+		"nativeName": "עברית"
+	},
+	"hi": {
+		"name": "Hindi",
+		"nativeName": "हिन्दी"
+	},
+	"hi-Deva": {
+		"name": "Hindi (Devanagari)",
+		"nativeName": "हिन्दी (देवनागरी)",
+		"note": "Output in Devanagari script"
+	},
+	"hr": {
+		"name": "Croatian",
+		"nativeName": "hrvatski"
+	},
+	"hu": {
+		"name": "Hungarian",
+		"nativeName": "magyar"
+	},
+	"hy": {
+		"name": "Armenian",
+		"nativeName": "հայերեն"
+	},
+	"id": {
+		"name": "Indonesian",
+		"nativeName": "Indonesia"
+	},
+	"is": {
+		"name": "Icelandic",
+		"nativeName": "íslenska"
+	},
+	"it": {
+		"name": "Italian",
+		"nativeName": "italiano"
+	},
+	"ja": {
+		"name": "Japanese",
+		"nativeName": "日本語"
+	},
+	"ja-Hira": {
+		"name": "Japanese (Hiragana)",
+		"nativeName": "日本語 (ひらがな)",
+		"note": "Output in hiragana only"
+	},
+	"ja-Kana": {
+		"name": "Japanese (Katakana)",
+		"nativeName": "日本語 (カタカナ)",
+		"note": "Output in katakana only"
+	},
+	"ka": {
+		"name": "Georgian",
+		"nativeName": "ქართული"
+	},
+	"kk": {
+		"name": "Kazakh",
+		"nativeName": "қазақ тілі"
+	},
+	"km": {
+		"name": "Khmer",
+		"nativeName": "ខ្មែរ"
+	},
+	"kn": {
+		"name": "Kannada",
+		"nativeName": "ಕನ್ನಡ"
+	},
+	"ko": {
+		"name": "Korean",
+		"nativeName": "한국어"
+	},
+	"ku-Kurmanji": {
+		"name": "Kurdish (Kurmanji)",
+		"nativeName": "kurdî (kurmacî)",
+		"note": "Northern Kurdish, Latin script"
+	},
+	"ku-Sorani": {
+		"name": "Kurdish (Sorani)",
+		"nativeName": "کوردی (سۆرانی)",
+		"note": "Central Kurdish, Arabic script"
+	},
+	"ky": {
+		"name": "Kyrgyz",
+		"nativeName": "кыргызча"
+	},
+	"lo": {
+		"name": "Lao",
+		"nativeName": "ລາວ"
+	},
+	"lt": {
+		"name": "Lithuanian",
+		"nativeName": "lietuvių"
+	},
+	"lv": {
+		"name": "Latvian",
+		"nativeName": "latviešu"
+	},
+	"mk": {
+		"name": "Macedonian",
+		"nativeName": "македонски"
+	},
+	"ml": {
+		"name": "Malayalam",
+		"nativeName": "മലയാളം"
+	},
+	"mn": {
+		"name": "Mongolian",
+		"nativeName": "монгол"
+	},
+	"mr": {
+		"name": "Marathi",
+		"nativeName": "मराठी"
+	},
+	"mr-Deva": {
+		"name": "Marathi (Devanagari)",
+		"nativeName": "मराठी (देवनागरी)",
+		"note": "Output in Devanagari script"
+	},
+	"ms": {
+		"name": "Malay",
+		"nativeName": "Melayu"
+	},
+	"my": {
+		"name": "Burmese",
+		"nativeName": "မြန်မာ"
+	},
+	"nl": {
+		"name": "Dutch",
+		"nativeName": "Nederlands"
+	},
+	"no-Bokmål": {
+		"name": "Norwegian Bokmål",
+		"nativeName": "norsk bokmål",
+		"note": "The most widely used written Norwegian"
+	},
+	"no-Nynorsk": {
+		"name": "Norwegian Nynorsk",
+		"nativeName": "norsk nynorsk"
+	},
+	"or": {
+		"name": "Odia",
+		"nativeName": "ଓଡ଼ିଆ"
+	},
+	"pa": {
+		"name": "Punjabi",
+		"nativeName": "ਪੰਜਾਬੀ"
+	},
+	"pl": {
+		"name": "Polish",
+		"nativeName": "polski"
+	},
+	"pt": {
+		"name": "Portuguese",
+		"nativeName": "português"
+	},
+	"ro": {
+		"name": "Romanian",
+		"nativeName": "română"
+	},
+	"ru": {
+		"name": "Russian",
+		"nativeName": "русский"
+	},
+	"si": {
+		"name": "Sinhala",
+		"nativeName": "සිංහල"
+	},
+	"sk": {
+		"name": "Slovak",
+		"nativeName": "slovenčina"
+	},
+	"sl": {
+		"name": "Slovenian",
+		"nativeName": "slovenščina"
+	},
+	"sq": {
+		"name": "Albanian",
+		"nativeName": "shqip"
+	},
+	"sr": {
+		"name": "Serbian",
+		"nativeName": "српски"
+	},
+	"sr_latn": {
+		"name": "Serbian (Latin)",
+		"nativeName": "srpski (latinica)",
+		"note": "Serbian written in Latin script"
+	},
+	"sv": {
+		"name": "Swedish",
+		"nativeName": "svenska"
+	},
+	"ta": {
+		"name": "Tamil",
+		"nativeName": "தமிழ்"
+	},
+	"te": {
+		"name": "Telugu",
+		"nativeName": "తెలుగు"
+	},
+	"tg": {
+		"name": "Tajik",
+		"nativeName": "тоҷикӣ"
+	},
+	"th": {
+		"name": "Thai",
+		"nativeName": "ไทย"
+	},
+	"tk": {
+		"name": "Turkmen",
+		"nativeName": "türkmen dili"
+	},
+	"tr": {
+		"name": "Turkish",
+		"nativeName": "Türkçe"
+	},
+	"tt": {
+		"name": "Tatar",
+		"nativeName": "татар"
+	},
+	"uk": {
+		"name": "Ukrainian",
+		"nativeName": "українська"
+	},
+	"ur": {
+		"name": "Urdu",
+		"nativeName": "اردو"
+	},
+	"uz-Cyrl": {
+		"name": "Uzbek (Cyrillic)",
+		"nativeName": "ўзбекча (кирилл)",
+		"note": "Cyrillic script, still common in Uzbekistan"
+	},
+	"uz-Latin-Russian": {
+		"name": "Uzbek (Latin, Russian orthography)",
+		"nativeName": "o‘zbek (lotin, ruscha imlo)",
+		"note": "Latin script with Russian-style spelling of loanwords"
+	},
+	"uz-Latn": {
+		"name": "Uzbek (Latin)",
+		"nativeName": "o‘zbek (lotin)",
+		"note": "Standard modern Latin script"
+	},
+	"vi": {
+		"name": "Vietnamese",
+		"nativeName": "Tiếng Việt"
+	},
+	"yue": {
+		"name": "Cantonese",
+		"nativeName": "粵語"
+	},
+	"zh-Hans": {
+		"name": "Simplified Chinese",
+		"nativeName": "简体中文"
+	},
+	"zh-Hant": {
+		"name": "Traditional Chinese",
+		"nativeName": "繁體中文"
+	}
+}

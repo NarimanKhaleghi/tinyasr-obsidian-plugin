@@ -1,0 +1,10 @@
+{
+	"id": "tinyasr-dictation",
+	"name": "TinyASR Dictation",
+	"version": "0.1.0",
+	"minAppVersion": "1.0.0",
+	"description": "Offline speech-to-text dictation with TinyASR: dictate with your microphone or transcribe audio files into your notes, on this device.",
+	"author": "Nariman Khaleghi",
+	"authorUrl": "https://github.com/NarimanKhaleghi",
+	"isDesktopOnly": false
+}

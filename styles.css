@@ -1,0 +1,289 @@
+/* TinyASR Dictation — themed with Obsidian's CSS variables so it follows light/dark and community themes. */
+
+.tinyasr-modal {
+	--tinyasr-accent: var(--interactive-accent);
+	--tinyasr-muted: var(--text-muted);
+	--tinyasr-faint: var(--text-faint);
+	--tinyasr-border: var(--background-modifier-border);
+	--tinyasr-surface: var(--background-secondary);
+	--tinyasr-warn: var(--text-warning, var(--color-orange));
+	--tinyasr-rec: var(--color-red);
+}
+
+.tinyasr-modal .modal-content {
+	display: flex;
+	flex-direction: column;
+	min-height: 200px;
+}
+
+.tinyasr-body {
+	display: flex;
+	flex-direction: column;
+	gap: 12px;
+}
+
+.tinyasr-status {
+	color: var(--tinyasr-muted);
+	font-size: var(--font-ui-small);
+}
+
+.tinyasr-hint {
+	color: var(--tinyasr-muted);
+	font-size: var(--font-ui-smaller);
+	line-height: 1.5;
+}
+
+.tinyasr-live-head {
+	display: flex;
+	align-items: center;
+	gap: 8px;
+	font-size: var(--font-ui-small);
+	color: var(--tinyasr-muted);
+}
+
+.tinyasr-rec-dot,
+.tinyasr-recording-pill .tinyasr-rec-dot {
+	display: inline-block;
+	width: 10px;
+	height: 10px;
+	border-radius: 50%;
+	background: var(--tinyasr-rec);
+	box-shadow: 0 0 0 0 color-mix(in srgb, var(--tinyasr-rec) 60%, transparent);
+	animation: tinyasr-pulse 1.4s ease-out infinite;
+}
+
+@keyframes tinyasr-pulse {
+	0% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--tinyasr-rec) 60%, transparent); }
+	100% { box-shadow: 0 0 0 10px transparent; }
+}
+
+.tinyasr-time {
+	font-variant-numeric: tabular-nums;
+}
+
+.tinyasr-lang {
+	margin-left: auto;
+	padding: 2px 8px;
+	border-radius: var(--radius-s);
+	background: var(--tinyasr-surface);
+	color: var(--text-normal);
+	font-size: var(--font-ui-smaller);
+}
+
+.tinyasr-live-text,
+.tinyasr-preview {
+	width: 100%;
+	box-sizing: border-box;
+	padding: 10px 12px;
+	border: 1px solid var(--tinyasr-border);
+	border-radius: var(--radius-m);
+	background: var(--background-primary);
+	color: var(--text-normal);
+	font-family: var(--font-text);
+	font-size: var(--font-text-size);
+	line-height: 1.6;
+	white-space: pre-wrap;
+	overflow-wrap: anywhere;
+	min-height: 120px;
+	max-height: 480px;
+	overflow: auto;
+	resize: vertical;
+}
+
+.tinyasr-live-text {
+	max-height: 320px;
+}
+
+/* transcripts may be right-to-left: let the browser pick the direction from the text itself */
+.tinyasr-live-text,
+.tinyasr-preview,
+.tinyasr-lang-native {
+	unicode-bidi: plaintext;
+}
+
+.tinyasr-row,
+.tinyasr-actions {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 8px;
+	justify-content: flex-end;
+}
+
+.tinyasr-progress-row {
+	display: flex;
+	align-items: center;
+	gap: 10px;
+}
+
+.tinyasr-progress {
+	flex: 1;
+	height: 6px;
+	border-radius: 3px;
+	background: var(--tinyasr-surface);
+	overflow: hidden;
+}
+
+.tinyasr-progress-bar {
+	height: 100%;
+	width: 0;
+	background: var(--tinyasr-accent);
+	transition: width 120ms linear;
+}
+
+.tinyasr-meta {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 8px;
+	align-items: center;
+	color: var(--tinyasr-muted);
+	font-size: var(--font-ui-smaller);
+}
+
+.tinyasr-meta .tinyasr-lang {
+	margin-left: 0;
+}
+
+.tinyasr-warn {
+	color: var(--tinyasr-warn);
+}
+
+/* ---- recording pill (desktop and mobile) ---- */
+.tinyasr-recording-pill {
+	position: fixed;
+	top: var(--size-4-2);
+	right: var(--size-4-4);
+	z-index: var(--layer-status-bar, 50);
+	display: flex;
+	align-items: center;
+	gap: 8px;
+	padding: 8px 12px;
+	border-radius: 999px;
+	background: var(--background-secondary);
+	border: 1px solid var(--background-modifier-border);
+	box-shadow: var(--shadow-s);
+	color: var(--text-normal);
+	font-size: var(--font-ui-small);
+	cursor: pointer;
+	user-select: none;
+}
+
+.tinyasr-recording-pill .tinyasr-rec-time {
+	font-variant-numeric: tabular-nums;
+	color: var(--text-muted);
+}
+
+/* ---- model manager ---- */
+.tinyasr-models {
+	width: min(760px, 92vw);
+}
+
+.tinyasr-search {
+	margin-bottom: 8px;
+}
+
+.tinyasr-search input {
+	width: 100%;
+}
+
+.tinyasr-model-list {
+	max-height: 56vh;
+	overflow: auto;
+	border-top: 1px solid var(--tinyasr-border);
+}
+
+.tinyasr-model-row {
+	display: flex;
+	align-items: center;
+	gap: 12px;
+	padding: 10px 4px;
+	border-bottom: 1px solid var(--background-modifier-border);
+}
+
+.tinyasr-model-main {
+	flex: 1;
+	min-width: 0;
+}
+
+.tinyasr-model-name {
+	font-weight: var(--font-semibold);
+}
+
+.tinyasr-lang-native {
+	unicode-bidi: plaintext;
+}
+
+.tinyasr-lang-en,
+.tinyasr-lang-code,
+.tinyasr-lang-note {
+	color: var(--tinyasr-muted);
+	font-weight: var(--font-normal);
+}
+
+.tinyasr-lang-code {
+	font-family: var(--font-monospace);
+	font-size: var(--font-ui-smaller);
+}
+
+.tinyasr-model-sub,
+.tinyasr-lang-note {
+	font-size: var(--font-ui-smaller);
+	color: var(--tinyasr-muted);
+	margin-top: 2px;
+}
+
+.tinyasr-model-actions {
+	display: flex;
+	align-items: center;
+	gap: 6px;
+	flex-shrink: 0;
+}
+
+.tinyasr-model-footer {
+	margin-top: 12px;
+}
+
+.tinyasr-aux {
+	border-top: 1px solid var(--tinyasr-border);
+}
+
+.tinyasr-privacy p {
+	font-size: var(--font-ui-smaller);
+	color: var(--text-muted);
+	line-height: 1.5;
+}
+
+.tinyasr-advanced {
+	margin-top: 16px;
+}
+
+.tinyasr-advanced summary {
+	cursor: pointer;
+	color: var(--text-muted);
+	margin-bottom: 8px;
+}
+
+.tinyasr-diag {
+	padding: 8px 10px;
+	border-radius: var(--radius-s);
+	background: var(--background-secondary);
+	font-size: var(--font-ui-smaller);
+	white-space: pre-wrap;
+	user-select: text;
+}
+
+/* touch targets on phones */
+@media (max-width: 600px) {
+	.tinyasr-modal .modal-content {
+		padding: 16px;
+	}
+	.tinyasr-row button,
+	.tinyasr-actions button,
+	.tinyasr-model-actions button {
+		min-height: 40px;
+	}
+	.tinyasr-recording-pill {
+		top: auto;
+		bottom: var(--size-4-4);
+		right: var(--size-4-2);
+	}
+}

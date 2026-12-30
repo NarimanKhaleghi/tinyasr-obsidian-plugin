@@ -1,0 +1,13 @@
+{
+	"tinyAsrCommit": "c2e03f26442ab2e4b9e14c3919a85eede2f86d84",
+	"tinyAsrCommitDate": "2026-12-29",
+	"tinyAsrLicense": "Apache-2.0",
+	"tinyAsrLicenseFile": "LICENSE",
+	"engineAbiVersion": 10,
+	"upstreamRepo": "https://github.com/dkaraush/tinyasr",
+	"upstreamRawBase": "https://raw.githubusercontent.com/dkaraush/tinyasr",
+	"assets": {
+		"web/tinyasr.wasm": { "sha256": "feaf674f85b66ff80243397f3c10f103d5eef92ffae277490601ea45af2eb0e7", "bytes": 885977 },
+		"web/tinyasr-relaxed.wasm": { "sha256": "02f5b68c069a71596817992adfdfeb1657e979b39fdb9463c48ecbef7acf1e1d", "bytes": 881201 }
+	}
+}

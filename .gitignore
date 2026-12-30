@@ -1,0 +1,31 @@
+# build output (published in GitHub Releases, not in git)
+main.js
+*.map
+
+# generated from the pinned upstream commit by scripts/embed-assets.mjs and scripts/build-worker.mjs
+src/generated/
+
+# upstream checkout / download cache used by the catalog generator and the build
+.upstream-cache/
+
+# npm
+node_modules/
+
+# test / tooling
+coverage/
+.vitest/
+*.log
+
+# Obsidian
+data.json
+
+# test fixture (fetched on demand by scripts/fetch-fixture.mjs, see tests/fixtures/README.md)
+tests/fixtures/*.wav
+
+# OS / editors
+.DS_Store
+.vscode/
+.idea/
+
+# CI / local sparse upstream checkout
+.ci-upstream/

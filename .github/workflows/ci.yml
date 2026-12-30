@@ -1,0 +1,95 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  static:
+    name: Lint, typecheck, unit tests, build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm install
+      - run: npm run lint
+      - run: npm run typecheck
+      - run: npm test
+      # the build downloads the two pinned wasm files (≈ 1.8 MB) and verifies their SHA-256 before embedding
+      - run: npm run build
+      - name: Build artifacts exist
+        run: |
+          test -s main.js
+          test -s manifest.json
+          test -s styles.css
+          node -e '
+            const m = require("./manifest.json");
+            if (m.id !== "tinyasr-dictation") throw new Error("manifest.id");
+            if (m.isDesktopOnly !== false) throw new Error("isDesktopOnly must be false");
+            if (!/^[0-9]+\.[0-9]+\.[0-9]+$/.test(m.version)) throw new Error("manifest.version");
+            if (!m.description.endsWith(".") || m.description.length >= 250) throw new Error("description");
+            const src = require("fs").readFileSync("main.js", "utf8");
+            if (/require\(["\x27](node:|electron|fs|path|child_process|os)["\x27]\)/.test(src)) throw new Error("desktop-only import in main.js");
+            console.log("main.js", src.length, "bytes; manifest", m.version);
+          '
+      - uses: actions/upload-artifact@v4
+        with:
+          name: plugin-build
+          path: |
+            main.js
+            manifest.json
+            styles.css
+          if-no-files-found: error
+
+  assets:
+    name: Verify pinned asset checksums
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm install
+      # every pack, the auxiliary models and both wasm builds against the pinned upstream commit
+      - run: node scripts/verify-assets.mjs
+        env:
+          NODE_OPTIONS: --max-old-space-size=4096
+
+  engine:
+    name: Real engine (integration + browser Worker)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm install
+      - run: npx playwright install --with-deps chromium
+      - name: Fetch the pinned upstream files CI needs
+        run: bash scripts/fetch-upstream-ci.sh .ci-upstream en-ru-uk
+      - name: Fetch the audio fixture
+        run: node scripts/fetch-fixture.mjs
+      - run: node scripts/embed-assets.mjs --upstream .ci-upstream
+      - run: node scripts/build-worker.mjs
+      - name: Integration tests (real WASM, real model, real audio)
+        run: npx vitest run tests/integration
+        env:
+          TINYASR_UPSTREAM: ${{ github.workspace }}/.ci-upstream
+      - name: Browser Worker harness (Chromium, Blob Worker)
+        run: node tests/e2e/browser-worker-harness.mjs
+        env:
+          TINYASR_UPSTREAM: ${{ github.workspace }}/.ci-upstream
