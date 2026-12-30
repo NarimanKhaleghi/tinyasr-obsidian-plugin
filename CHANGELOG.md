@@ -5,6 +5,11 @@ All notable changes to TinyASR Dictation are documented here. The format follows
 ## [Unreleased]
 
 ### Added
+- Bilingual project intro site in `docs/` (English `/` and Persian `/fa/`) with real Obsidian screenshots, an architecture flow board, install/FAQ sections, self-hosted fonts, light/dark themes, reduced-motion support and complete metadata (OG images, sitemap, manifest, 404). Deploy from `main` → `/docs` on GitHub Pages; the Community Plugins listing link is marked as pending until acceptance.
+- Dedicated **TinyASR sidebar tab** (`tinyasr-panel`): status pill, language picker, Microphone / System audio input switch, per-source device picker with refresh, main dictate button, live transcript with `dir="auto"`, output destination and live-insert toggle, target-note indicator, quick file/model cards and drag-and-drop zone; opened from a ribbon icon or the **Open TinyASR panel** command.
+- **Live insertion while speaking**: committed text rewrites its tracked range in the active note as you talk (cursor/end modes), falls back to review with a notice if the note is closed or edited, leaves no duplicate review prompt on success, and **Cancel** removes exactly the text inserted by that session.
+- **Audio and video file transcription**: `mp4`, `m4v`, `mov`, `mkv`, `webm`, `ogv`, `3gp`, `ts` and related containers are decoded through `decodeAudioData` (audio-track extraction + 16 kHz resampling), selectable in the picker, accepted by the panel drop zone and vault context menu; unsupported containers (AVI/MPEG/WMV) report a clear message. Added `kind` (audio/video) metadata to decoded results.
+- **Automatic whole-system audio** on Obsidian desktop: optional runtime Electron loopback (`setDisplayMediaRequestHandler` with audio-only `getDisplayMedia`, no share dialog or screen video), with fallback to the share dialog and selectable loopback/monitor inputs; new `microphoneDeviceId`, `systemAudioDeviceId`, `inputSource` and `liveInsert` settings (schema v2) with panel/settings controls.
 - Status-bar control showing Ready / Preparing / Recording with elapsed time / Finishing / Transcribing % / Downloading % / Review; click or keyboard activates start/stop or opens the review window.
 - “Dictation control” setting: Ribbon and status bar, Ribbon only, Status bar only, or Commands only.
 - “Start / stop dictation” command with default hotkey Ctrl/Cmd+Shift+D; the ribbon icon now toggles start/stop too.
@@ -15,6 +20,9 @@ All notable changes to TinyASR Dictation are documented here. The format follows
 - `docs/ROADMAP.md`: comparison with Speech Kit and prioritized feature plan.
 
 ### Fixed
+- Active-note resolution now latches the last Markdown note and keeps working while focus is in the TinyASR sidebar panel; target capture and insertion no longer depend on the panel being a Markdown view.
+- Clicking Cancel/Stop during preparation no longer leaves a dangling capture handle (a capture that resolves after cancel is closed immediately).
+- Unknown file extensions are rejected with the format message before probing for a decoder, so the error is consistent on hosts without `AudioContext`.
 - Plugin could fail to load in Obsidian with `TypeError: Illegal invocation`: capability detection now probes `AudioContext.prototype.audioWorklet` with `in` instead of invoking the Web IDL getter on the prototype.
 - Install-progress and model-manager modals threw `DOMException` because multiple CSS classes were passed to Obsidian's single-token `addClass()`; each class is now added separately.
 - The install-progress modal stayed open after a model finished downloading or a transcription failed; it now closes on completion and on error.

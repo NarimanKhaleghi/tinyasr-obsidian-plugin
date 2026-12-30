@@ -30,6 +30,19 @@ export function findMarkdownView(app: App, path: string | null): MarkdownView | 
 	return null;
 }
 
+/** The Markdown note the user is looking at, even when focus is inside a sidebar panel. */
+export function activeMarkdownView(app: App): MarkdownView | null {
+	const active = app.workspace.activeLeaf?.view;
+	if (active instanceof MarkdownView && active.file) return active;
+	const recent = app.workspace.getMostRecentLeaf?.()?.view;
+	if (recent instanceof MarkdownView && recent.file) return recent;
+	for (const leaf of app.workspace.getLeavesOfType("markdown")) {
+		const v = leaf.view;
+		if (v instanceof MarkdownView && v.file) return v;
+	}
+	return null;
+}
+
 export async function insertTranscript(app: App, text: string, options: InsertOptions, openFile: (f: TFile) => void): Promise<InsertResult> {
 	const clean = text.replace(/\s+$/, "");
 	switch (options.mode) {

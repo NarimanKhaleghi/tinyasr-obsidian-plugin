@@ -9,10 +9,12 @@ export type LanguageMode = "manual" | "auto";
 export type InsertMode = "cursor" | "end" | "clipboard" | "newNote";
 export type MicProcessing = "raw" | "browser";
 export type DictationControl = "ribbon" | "statusBar" | "both" | "commandsOnly";
+export type InputSource = "microphone" | "system";
 
 export interface TinyAsrSettings {
 	/** Settings schema version, for migrations. */
 	schemaVersion: number;
+
 	languageMode: LanguageMode;
 	languageCode: string;
 	/** Base language → preferred script variant, e.g. { "uz": "uz-Latn", "zh": "zh-Hans" }. */
@@ -24,6 +26,14 @@ export interface TinyAsrSettings {
 	/** language code → pack id the user chose (default: the smallest pack with the language). */
 	packChoice: Record<string, string>;
 	insertMode: InsertMode;
+	/** Which input the main dictation button / hotkey uses: the microphone or system playback audio. */
+	inputSource: InputSource;
+	/** "": system default microphone; otherwise a MediaDeviceInfo deviceId. */
+	microphoneDeviceId: string;
+	/** "": screen/tab share dialog (getDisplayMedia); otherwise a loopback/monitor audio input deviceId. */
+	systemAudioDeviceId: string;
+	/** Write committed text into the active note while speaking, instead of waiting for the review window. */
+	liveInsert: boolean;
 	/** Where the one-click start/stop control appears (commands/hotkeys always work). */
 	dictationControl: DictationControl;
 	newNoteNameTemplate: string;
@@ -56,6 +66,10 @@ export const DEFAULT_SETTINGS: TinyAsrSettings = {
 	lidConfidenceThreshold: 0.6,
 	packChoice: {},
 	insertMode: "cursor",
+	inputSource: "microphone",
+	microphoneDeviceId: "",
+	systemAudioDeviceId: "",
+	liveInsert: true,
 	dictationControl: "both",
 	newNoteNameTemplate: "Dictation {{date}}",
 	newNoteFolder: "",
@@ -91,13 +105,17 @@ export function migrateSettings(raw: Partial<TinyAsrSettings> | undefined): Tiny
 	s.packChoice = { ...(raw?.packChoice ?? {}) };
 	if (s.languageMode !== "auto" && s.languageMode !== "manual") s.languageMode = "manual";
 	if (!["cursor", "end", "clipboard", "newNote"].includes(s.insertMode)) s.insertMode = "cursor";
+	if (s.inputSource !== "system" && s.inputSource !== "microphone") s.inputSource = "microphone";
+	if (typeof s.microphoneDeviceId !== "string") s.microphoneDeviceId = "";
+	if (typeof s.systemAudioDeviceId !== "string") s.systemAudioDeviceId = "";
+	if (typeof s.liveInsert !== "boolean") s.liveInsert = DEFAULT_SETTINGS.liveInsert;
 	if (!["ribbon", "statusBar", "both", "commandsOnly"].includes(s.dictationControl)) s.dictationControl = "both";
 	if (s.beam !== 1 && s.beam !== 4) s.beam = 1;
 	s.languageCode = normalizeAsrCode(s.languageCode) ?? DEFAULT_SETTINGS.languageCode;
 	s.fallbackLanguageCode = normalizeAsrCode(s.fallbackLanguageCode) ?? s.languageCode;
 	s.lidConfidenceThreshold = Math.min(1, Math.max(0, Number(s.lidConfidenceThreshold) || 0));
 	s.maxFileMinutes = Math.min(24 * 60, Math.max(1, Number(s.maxFileMinutes) || DEFAULT_SETTINGS.maxFileMinutes));
-	s.schemaVersion = 1;
+	s.schemaVersion = 2;
 	return s;
 }
 

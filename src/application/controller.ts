@@ -11,7 +11,7 @@ import type { EditorPosition, TFile } from "obsidian";
 import { LinearResampler } from "@/audio/resampler";
 import { decodeAudioFile, FileDecodeError } from "@/capture/file-capture";
 import { MicrophoneError, openMicrophone } from "@/capture/microphone-capture";
-import { openSystemAudio, SystemAudioError, systemAudioSupported } from "@/capture/system-audio-capture";
+import { openSystemAudio, openSystemAudioFromDevice, SystemAudioError, systemAudioSupported } from "@/capture/system-audio-capture";
 import { TranscriptReducer } from "@/engine/transcript-reducer";
 import { choosePack, contextBiasFromSettings } from "@/settings/settings";
 import { lidCandidates, mapLidToAsr, normalizeAsrCode } from "@/models/catalog";
@@ -158,7 +158,7 @@ export class DictationController {
 			return;
 		}
 		const settings = this.hooks.settings();
-		if (source === "system" && !systemAudioSupported()) {
+		if (source === "system" && !settings.systemAudioDeviceId && !systemAudioSupported()) {
 			new Notice("System audio capture is not available on this device. Use the microphone or an audio file.");
 			return;
 		}
@@ -184,10 +184,17 @@ export class DictationController {
 		const onChunk = (block: Float32Array) => this.onDeviceChunk(block);
 		const start =
 			source === "microphone"
-				? openMicrophone({ raw: settings_.micProcessing === "raw" }, onChunk)
-				: openSystemAudio(onChunk);
+				? openMicrophone({ raw: settings_.micProcessing === "raw", deviceId: settings_.microphoneDeviceId || null }, onChunk)
+				: settings_.systemAudioDeviceId
+					? openSystemAudioFromDevice(settings_.systemAudioDeviceId, onChunk)
+					: openSystemAudio(onChunk);
 		start
 			.then(handle => {
+				// The user may have cancelled while permission/model download was still in flight.
+				if (this.state !== "preparing") {
+					handle.close();
+					return;
+				}
 				this.closeCapture = handle.close;
 				this.resampler = new LinearResampler(handle.sampleRate);
 				this.startedAt = Date.now();
@@ -195,6 +202,7 @@ export class DictationController {
 				if (settings_.languageMode === "auto") this.scheduleLid(LID_FIRST_SECONDS);
 			})
 			.catch((e: unknown) => {
+				if (this.state !== "preparing") return;
 				const msg =
 					e instanceof MicrophoneError || e instanceof SystemAudioError
 						? e.message

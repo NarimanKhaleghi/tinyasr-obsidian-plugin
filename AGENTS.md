@@ -6,6 +6,7 @@ You are continuing work on **TinyASR Dictation for Obsidian** (`tinyasr-dictatio
 
 1. **On-device only.** Audio, transcripts, note titles and vocabulary never leave the device. The only network use is downloading pinned model files.
 2. **Mobile-compatible runtime.** No `node:*`, `electron`, native binaries or shell commands in `src/` (ESLint enforces it). Host capabilities are probed at run time (`src/platform/platform.ts`); never assume a desktop Chromium API exists in the mobile WebView.
+   - **Documented exception (automatic system audio):** `src/capture/system-audio-capture.ts` probes the Obsidian desktop host's Electron bridge at runtime through `window.require("electron").remote` to register an audio-only loopback display-media handler. It imports nothing from Electron at build time, is wrapped in feature detection with a timeout, restores the handler after the call, and falls back to the regular `getDisplayMedia` share dialog when unavailable. This keeps the bundle mobile-safe and `isDesktopOnly: false`, while giving desktop users automatic whole-system capture. Do not extend this bridge to other features without the same guard/fallback discipline and an explicit decision record.
 3. **One language per recognition.** TinyASR (ABI 10) rejects lists and empty languages. Automatic mode = tinylid first, map to an ASR code, then one session.
 4. **Pin everything.** `src/data/pins.json` holds the upstream commit and the wasm hashes. `src/data/model-catalog.json` is GENERATED from the engine's own API — never hand-edit it or hardcode a language count.
 5. **Verify before you load.** wasm is embedded only after a SHA-256 check; every model download is checked against the catalog; the engine checks the file format again.
@@ -17,13 +18,13 @@ You are continuing work on **TinyASR Dictation for Obsidian** (`tinyasr-dictatio
 ```
 src/main.ts                 plugin shell (Obsidian Plugin)
 src/application/            DictationController: the state machine
-src/capture/                microphone / system audio / file adapters
+src/capture/                microphone / system audio (incl. optional desktop loopback) / file adapters
 src/audio/                  resampler, sanitiser, WAV
 src/worker/                 protocol, dispatcher (shared), worker entry, host with inline fallback
 src/engine/                 wasm binding, EngineCore (the C API), transcript reducer
 src/models/                 catalog + LID mapping, downloader, IndexedDB store, model manager
-src/markdown/               insertion through Editor/Vault APIs
-src/ui/, src/settings/      Obsidian UI
+src/markdown/               insertion through Editor/Vault APIs + live-inserter.ts (tracked range while speaking)
+src/ui/, src/settings/      Obsidian UI (incl. panel-view.ts — the dedicated TinyASR sidebar tab)
 src/data/                   pins.json, model-catalog.json, language-names.json (all pinned/generated)
 src/generated/              BUILD OUTPUT, git-ignored (wasm base64, worker bundle string)
 scripts/                    catalog generator, embed/build scripts, asset verifier, CI fetch

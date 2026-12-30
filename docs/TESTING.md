@@ -13,6 +13,21 @@
 
 Mocks are not used for the engine anywhere. The Obsidian API is not simulated either: UI, capture and insertion are covered by the manual checklist below, not by automated tests.
 
+## Obsidian desktop checks run for this 0.1.0 iteration (Linux 1.16.2)
+
+- **Panel/media:** real file picker → MP4 video → Persian transcript in the review dialog → “Append to note”;
+  drag-and-drop MP3 and MP4 onto the panel → Persian transcript → Discard; AVI rejected with a clear conversion
+  message; console error list empty.
+- **Whole-system audio:** `System audio → Automatic — whole system audio (no dialog)`; played `fa.wav` with
+  `pw-play`; committed Persian text appeared in the active note while recording; stopping left the full transcript
+  in the note with no review modal; live transcript and status pill returned to Ready.
+- **Microphone + live insertion cancel:** Obsidian launched with `--use-file-for-fake-audio-capture=fa.wav`;
+  panel microphone source, Persian text appeared in the note while speaking; clicking the panel Cancel link
+  removed exactly the inserted text, returned to idle, and opened no modal.
+
+These checks used Obsidian's own runtime (not a browser mock) through its debugging port; the direct Electron
+loopback path in `system-audio-capture.ts` and the fake-device flags were part of the test setup.
+
 ## Manual platform checklist
 
 Run on each target with the release files installed in a real Obsidian. Record results in `docs/BENCHMARKS.md`.

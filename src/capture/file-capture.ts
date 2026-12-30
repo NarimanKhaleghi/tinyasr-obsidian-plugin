@@ -24,17 +24,30 @@ export interface DecodedAudio {
 	durationSeconds: number;
 	/** "wav" or "decoded" (through the host's decoder). */
 	path: "wav" | "decoded";
+	/** Whether the source file was a video container whose audio track was extracted by the decoder. */
+	kind: "audio" | "video";
 }
 
 export const AUDIO_FILE_EXTENSIONS = ["wav", "mp3", "m4a", "aac", "ogg", "opus", "webm", "flac"];
+/**
+ * Video containers we route through the host decoder. Chromium/Electron (FFmpeg) decodes the audio track directly
+ * from MP4/MOV/MKV/WebM/3GP without a separate ffmpeg binary; formats it cannot demux (typically AVI/MPEG/WMV)
+ * fail with a clear message instead of pretending to work.
+ */
+export const VIDEO_FILE_EXTENSIONS = ["mp4", "m4v", "mov", "mkv", "webm", "ogv", "3gp", "3g2", "ts", "mts", "m2ts", "avi", "mpg", "mpeg", "wmv", "flv"];
+export const MEDIA_FILE_EXTENSIONS = [...AUDIO_FILE_EXTENSIONS, ...VIDEO_FILE_EXTENSIONS];
 
 export function fileExtension(name: string): string {
 	const m = /\.([a-z0-9]+)$/i.exec(name);
 	return m ? m[1]!.toLowerCase() : "";
 }
 
+export function isVideoFile(name: string): boolean {
+	return VIDEO_FILE_EXTENSIONS.includes(fileExtension(name));
+}
+
 export async function decodeAudioFile(bytes: ArrayBuffer, name: string, maxMinutes: number): Promise<DecodedAudio> {
-	if (bytes.byteLength < 12) throw new FileDecodeError(`"${name}" is empty or too short to be an audio file.`, "empty");
+	if (bytes.byteLength < 12) throw new FileDecodeError(`"${name}" is empty or too short to be an audio or video file.`, "empty");
 	const head = new Uint8Array(bytes, 0, 12);
 	if (isWav(head)) {
 		let wav;
@@ -43,13 +56,14 @@ export async function decodeAudioFile(bytes: ArrayBuffer, name: string, maxMinut
 		} catch (e) {
 			throw new FileDecodeError(e instanceof UnsupportedWavError ? `"${name}": ${e.message}` : `"${name}" could not be read as WAV.`, "wav");
 		}
-		return finish(wav.samples, wav.channels, wav.sampleRate, maxMinutes, "wav");
+		return finish(wav.samples, wav.channels, wav.sampleRate, maxMinutes, "wav", "audio");
+	}
+	const ext = fileExtension(name);
+	const video = VIDEO_FILE_EXTENSIONS.includes(ext);
+	if (ext && !MEDIA_FILE_EXTENSIONS.includes(ext)) {
+		throw new FileDecodeError(`"${name}" does not look like an audio or video file (.${ext}). Try MP3, M4A, WAV, MP4, MOV, MKV or WebM.`, "unsupported");
 	}
 	if (typeof AudioContext === "undefined") throw new FileDecodeError("This device has no audio decoder; WAV files still work.", "unsupported");
-	const ext = fileExtension(name);
-	if (ext && !AUDIO_FILE_EXTENSIONS.includes(ext)) {
-		throw new FileDecodeError(`"${name}" does not look like an audio file (.${ext}). Try WAV, MP3, M4A, OGG or WebM.`, "unsupported");
-	}
 	const ctx = new AudioContext();
 	try {
 		let decoded: AudioBuffer;
@@ -57,20 +71,22 @@ export async function decodeAudioFile(bytes: ArrayBuffer, name: string, maxMinut
 			decoded = await ctx.decodeAudioData(bytes.slice(0));
 		} catch {
 			throw new FileDecodeError(
-				`"${name}" could not be decoded by this device's audio decoder. The format may be unsupported here; WAV files work everywhere.`,
+				video
+					? `"${name}" could not be decoded by this device's media decoder. MP4, MOV, MKV, WebM and 3GP audio tracks work in Obsidian; AVI, MPEG and WMV are not supported — convert the video to MP4 or MKV first.`
+					: `"${name}" could not be decoded by this device's audio decoder. The format may be unsupported here; WAV files work everywhere.`,
 				"decode",
 			);
 		}
 		const channels: Float32Array[] = [];
 		for (let c = 0; c < decoded.numberOfChannels; c++) channels.push(decoded.getChannelData(c));
 		const mono = downmixPlanarToMono(channels);
-		return finish(mono, 1, decoded.sampleRate, maxMinutes, "decoded");
+		return finish(mono, 1, decoded.sampleRate, maxMinutes, "decoded", video ? "video" : "audio");
 	} finally {
 		ctx.close().catch(() => undefined);
 	}
 }
 
-function finish(samples: Float32Array, channels: number, sampleRate: number, maxMinutes: number, path: "wav" | "decoded"): DecodedAudio {
+function finish(samples: Float32Array, channels: number, sampleRate: number, maxMinutes: number, path: "wav" | "decoded", kind: "audio" | "video"): DecodedAudio {
 	const frames = channels > 1 ? samples.length / channels : samples.length;
 	const seconds = frames / sampleRate;
 	if (seconds > maxMinutes * 60) {
@@ -78,7 +94,7 @@ function finish(samples: Float32Array, channels: number, sampleRate: number, max
 	}
 	const mono = channels > 1 ? interleavedToMono(samples, channels) : samples;
 	const resampled = resampleAudio(mono, sampleRate);
-	return { samples: sanitizeSamples(resampled), sampleRate: 16000, durationSeconds: resampled.length / 16000, path };
+	return { samples: sanitizeSamples(resampled), sampleRate: 16000, durationSeconds: resampled.length / 16000, path, kind };
 }
 
 function interleavedToMono(interleaved: Float32Array, channels: number): Float32Array {
@@ -93,12 +109,12 @@ function interleavedToMono(interleaved: Float32Array, channels: number): Float32
 	return out;
 }
 
-/** Lets the user pick an audio file with the system dialog (not available in every host; the vault is the other path). */
+/** Lets the user pick an audio or video file with the system dialog (not available in every host; the vault is the other path). */
 export function pickSystemFile(): Promise<{ name: string; bytes: ArrayBuffer } | null> {
 	return new Promise((resolve, reject) => {
 		const input = document.createElement("input");
 		input.type = "file";
-		input.accept = AUDIO_FILE_EXTENSIONS.map(e => `.${e}`).join(",") + ",audio/*";
+		input.accept = MEDIA_FILE_EXTENSIONS.map(e => `.${e}`).join(",") + ",audio/*,video/*";
 		input.style.display = "none";
 		let settled = false;
 		input.addEventListener("change", async () => {

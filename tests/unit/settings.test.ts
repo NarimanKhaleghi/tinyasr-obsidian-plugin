@@ -19,6 +19,27 @@ describe("settings migration", () => {
 	it("keeps an explicit dictation control value", () => {
 		expect(migrateSettings({ dictationControl: "statusBar" }).dictationControl).toBe("statusBar");
 	});
+
+	it("adds input, device and live-insert defaults for older data", () => {
+		const s = migrateSettings({ schemaVersion: 1, languageCode: "fa" });
+		expect(s.schemaVersion).toBe(2);
+		expect(s.inputSource).toBe("microphone");
+		expect(s.microphoneDeviceId).toBe("");
+		expect(s.systemAudioDeviceId).toBe("");
+		expect(s.liveInsert).toBe(true);
+	});
+
+	it("keeps explicit input settings and repairs invalid ones", () => {
+		const kept = migrateSettings({ inputSource: "system", systemAudioDeviceId: "monitor-1", microphoneDeviceId: "mic-2", liveInsert: false });
+		expect(kept.inputSource).toBe("system");
+		expect(kept.systemAudioDeviceId).toBe("monitor-1");
+		expect(kept.microphoneDeviceId).toBe("mic-2");
+		expect(kept.liveInsert).toBe(false);
+		const repaired = migrateSettings({ inputSource: "bluetooth" as never, liveInsert: "yes" as never, microphoneDeviceId: 5 as never });
+		expect(repaired.inputSource).toBe("microphone");
+		expect(repaired.liveInsert).toBe(true);
+		expect(repaired.microphoneDeviceId).toBe("");
+	});
 });
 
 describe("Persian catalog coverage", () => {

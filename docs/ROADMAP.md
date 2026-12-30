@@ -10,12 +10,12 @@ sidecar** (`isDesktopOnly: true`). Its main user-facing capabilities:
 
 | Area | Speech Kit | TinyASR Dictation today | Can a pure WASM/community plugin do it? |
 |---|---|---|---|
-| Live microphone dictation | Yes, streaming or batch models | Yes, live draft in the dictation window, review before insert | Already works; direct-into-editor streaming could be added |
-| Audio / video files | MP3, WAV, M4A, FLAC, MP4, MOV, MKV, WebM; streaming decode | WAV natively; MP3/M4A/OGG/WebM via the device decoder; no video containers | Yes for more formats via WebCodecs/`decodeAudioData`; video audio tracks are a follow-up |
+| Live microphone dictation | Yes, streaming or batch models | Yes, plus direct live insertion into the active note (default) and optional review-before-insert | Done |
+| Audio / video files | MP3, WAV, M4A, FLAC, MP4, MOV, MKV, WebM; streaming decode | WAV natively; MP3/M4A/OGG/FLAC/WebM and MP4/MOV/MKV/WebM/3GP audio tracks via the device decoder; file picker + panel drag-and-drop | Done for the formats Chromium/Electron decodes; AVI/MPEG/WMV give a clear conversion hint |
 | YouTube captions | Paste link, import captions with timestamps | No | Technically possible, but it is network-dependent and outside the offline/local-audio scope |
-| System audio / meetings | Mic + system audio, speaker labels, saved recordings | Experimental system audio; optional WAV recording per dictation | Speaker labels need a diarization model; not planned for 0.x |
+| System audio / meetings | Mic + system audio, speaker labels, saved recordings | Automatic whole-system capture on desktop (runtime Electron loopback, no share dialog), share-dialog / loopback-device fallback, device picker; optional WAV recording per dictation | Speaker labels need a diarization model; not planned for 0.x |
 | Global shortcut / tray / menu bar | Native sidecar + OS portal (works while another app has focus) | Obsidian command with default hotkey `Ctrl/Cmd+Shift+D` (works while Obsidian has focus) | **No**: Community plugins cannot use Node/Electron or register OS-wide shortcuts without a native component, and the plugin is `isDesktopOnly: false` |
-| One-click controls | Ribbon / status bar / both / commands only | Ribbon, status bar, both, or commands only (new setting) | Done |
+| One-click controls | Ribbon / status bar / both / commands only | Dedicated sidebar tab + ribbon, status bar, both, or commands only | Done |
 | Status bar | Status-bar button with Dictate/Stop/Retry | Status bar shows state and elapsed time; click starts/stops or opens review | Done; a context menu on the status bar could be added |
 | Setup | First-run wizard, model manager | Quick setup section in Settings: language, one-click model download, start dictation; full model manager | Mostly done; a first-run modal wizard would be a nicer first experience |
 | Model manager | Per-model size, licence, language coverage, install/remove | 38 packs / 94 languages, size, language list, install/delete, SHA-256 pinning, IndexedDB cache | Done |
@@ -50,6 +50,24 @@ feedback, output options) rather than copy heavy features that would break that 
   devDependency with an optional system-Chrome override, the browser harness import path is correct, and the CI
   upstream fetch includes `tinypar.tpar.gz`.
 
+## Done in the panel/live/system-audio iteration
+
+- Added the **dedicated TinyASR sidebar tab** (`src/ui/panel-view.ts`): status pill, language picker, input source
+  switch with per-source device picker, large dictate button, live transcript with RTL support, destination/live
+  insertion controls, target-note hint, file/model cards and drag-and-drop zone.
+- Added **live insertion** (`src/markdown/live-inserter.ts`): committed text rewrites a tracked editor range while
+  speaking, falls back safely on edit/close, suppresses a duplicate review dialog, and explicit Cancel removes the
+  inserted session text. Verified with Persian fake-mic and real system-audio playback in Obsidian 1.16.2.
+- Added **audio/video files**: picker accepts video containers, `decodeAudioData` extracts and resamples the audio
+  track, panel drop zone and vault context menu accept video too; MP4 via picker and MP3/MP4 via drop were verified
+  in Obsidian 1.16.2 with real Persian speech; AVI reports a clear decode error.
+- Added **automatic whole-system audio** on Obsidian desktop via the host's Electron loopback handler (audio-only
+  `getDisplayMedia`), with the share dialog and selectable loopback/monitor inputs as fallbacks. Verified in
+  Obsidian 1.16.2 on Linux/PipeWire by playing a real Persian WAV through the system sink and getting a live
+  transcript inserted into the active note.
+- Active-note resolution is latched independently of sidebar focus; settings schema v2 adds input source, device
+  ids and live insertion; unit tests cover migration and media classification.
+
 ## Prioritized plan
 
 ### P1 — next usability wins (small, self-contained)
@@ -59,11 +77,10 @@ feedback, output options) rather than copy heavy features that would break that 
 2. **First-run setup modal**: when no language model is installed, show a small wizard (choose language →
    download with progress → short microphone/file test). The Settings "Quick setup" block already contains the
    pieces.
-3. **Microphone test / device picker**: list available audio inputs (with permission) and let the user test the
-   level before dictating; Speech Kit's device chooser is a good model. Requires `enumerateDevices` and a stored
-   `deviceId` setting.
-4. **Live insertion mode**: optional streaming into the active editor with an undo boundary, for users who do not
-   want the review window on every phrase. Keep the current review-first default.
+3. **Microphone test / level meter**: device enumeration and selection are now done in the panel/settings; a
+   live input-level meter would still help users check the chosen mic before dictating.
+4. *(Done)* **Live insertion mode**: streaming into the active editor is now the default for cursor/end modes;
+   review-first remains available by turning the setting off (or choosing new note/clipboard).
 5. **Better download resilience**: show download speed/ETA, remember and offer a mirror URL on repeated failure,
    and allow resuming/retrying without losing the selected language.
 6. **Persian UI strings**: at least the commands, settings headings and dictation window in Persian when
@@ -73,8 +90,8 @@ feedback, output options) rather than copy heavy features that would break that 
 
 7. **Transcript formatting options**: choose join style (space / new line / new paragraph) and pause lengths for
    smart paragraphs, similar to Speech Kit's formatting controls; expose the existing tinypar behavior better.
-8. **Video containers and drag-and-drop**: accept MP4/MOV/MKV/WebM via WebCodecs where available, and allow
-   dropping audio files onto a note or the dictation window.
+8. *(Done)* **Video containers and drag-and-drop**: MP4/MOV/MKV/WebM/3GP audio tracks decode via the host
+   decoder, and audio/video files can be dropped on the TinyASR panel.
 9. **Batch transcription**: select multiple vault audio files and append transcripts into one note or separate
    notes, with a queue.
 10. **Editor selection actions**: insert/replace at cursor, insert above/below, and a command to re-insert the last

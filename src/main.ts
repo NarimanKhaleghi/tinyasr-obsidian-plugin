@@ -7,7 +7,9 @@
  */
 import { encodeWav16 } from "@/audio/wav";
 import { DictationController, formatTime, type DictationTarget } from "@/application/controller";
-import { insertTranscript } from "@/markdown/inserter";
+import { MEDIA_FILE_EXTENSIONS } from "@/capture/file-capture";
+import { insertTranscript, findMarkdownView, activeMarkdownView } from "@/markdown/inserter";
+import { LiveInserter } from "@/markdown/live-inserter";
 import { CATALOG } from "@/models/catalog";
 import { IndexedDbAssetStore } from "@/models/storage";
 import { ModelManager, type InstallProgress } from "@/models/model-manager";
@@ -16,12 +18,15 @@ import { TinyAsrSettingTab } from "@/settings/settings-tab";
 import { DictationModal } from "@/ui/dictation-modal";
 import { InstallProgressModal, formatInstallProgress } from "@/ui/install-progress-modal";
 import { ModelManagerModal } from "@/ui/model-manager-modal";
+import { TinyAsrPanelView, VIEW_TYPE_TINYASR } from "@/ui/panel-view";
 import { RecordingIndicator } from "@/ui/recording-indicator";
 import { detectCapabilities, type PlatformCapabilities } from "@/platform/platform";
 import { createEngineHost, type EngineHost } from "@/worker/worker-client";
 import { ENGINE_WORKER_SOURCE } from "@/generated/worker-source";
 import { TINYASR_WASM_PLAIN_B64, TINYASR_WASM_RELAXED_B64 } from "@/generated/wasm-base64";
 import { MarkdownView, Notice, Plugin, TFile, normalizePath } from "obsidian";
+
+const MEDIA_EXT_RE = new RegExp(`\\.(${MEDIA_FILE_EXTENSIONS.join("|")})$`, "i");
 
 class TinyAsrPlugin extends Plugin {
 	override settings!: TinyAsrSettings;
@@ -37,10 +42,15 @@ class TinyAsrPlugin extends Plugin {
 	private installAbort: AbortController | null = null;
 	private dictationModal: DictationModal | null = null;
 	private ribbonEl: HTMLElement | null = null;
+	private panelRibbonEl: HTMLElement | null = null;
 	private statusBarEl: HTMLElement | null = null;
 	private statusDotEl: HTMLElement | null = null;
 	private statusLabelEl: HTMLElement | null = null;
 	private installProgressText: string | null = null;
+	private liveInserter: LiveInserter | null = null;
+	private liveFailedNoticeShown = false;
+	private handlingPreview = false;
+	private lastMarkdownPath: string | null = null;
 
 	override async onload(): Promise<void> {
 		const loaded = await this.loadData();
@@ -76,15 +86,75 @@ class TinyAsrPlugin extends Plugin {
 			saveRecording: samples => this.saveRecording(samples),
 		});
 		this.controller.subscribe(s => {
-			if (s.state === "recording") this.indicator.show(() => void this.controller.stop(), s.source === "system" ? "System audio" : "Recording");
-			else if (s.state !== "finalizing") this.indicator.hide();
-			if (s.state === "preview") this.showPreview();
+			if (s.state === "recording") {
+				this.indicator.show(() => void this.controller.stop(), s.source === "system" ? "System audio" : "Recording");
+			} else if (s.state !== "finalizing") {
+				this.indicator.hide();
+			}
+
+			// Live insertion: mirror committed text into the note while speaking.
+			if (this.liveInserter && (s.state === "recording" || s.state === "finalizing" || s.state === "preview")) {
+				const r = this.liveInserter.update(s.text);
+				if (!r.ok && !this.liveFailedNoticeShown) {
+					this.liveFailedNoticeShown = true;
+					new Notice(
+						r.reason === "edited"
+							? "TinyASR: live insertion stopped because the note was edited. The full transcript will open for review when you stop."
+							: "TinyASR: the target note was closed. The full transcript will open for review when you stop.",
+						7000,
+					);
+				}
+			}
+
+			if (s.state === "preview" && !this.handlingPreview) {
+				if (this.liveInserter?.alive) {
+					const live = this.liveInserter;
+					this.liveInserter = null;
+					if (s.text.trim()) {
+						// Committed text is already in the note: finish cleanly without a second insertion prompt.
+						this.lastTranscript = this.controller.transcriptWithTimestamps();
+						this.handlingPreview = true;
+						window.setTimeout(() => {
+							this.handlingPreview = false;
+							if (this.controller.state === "preview") this.controller.dismissPreview();
+						}, 0);
+					} else {
+						this.handlingPreview = true;
+						window.setTimeout(() => {
+							this.handlingPreview = false;
+							if (this.controller.state === "preview") this.controller.dismissPreview();
+							new Notice("TinyASR: no speech was recognized.");
+						}, 0);
+					}
+					void live;
+				} else {
+					this.liveInserter = null;
+					this.showPreview();
+				}
+			}
+			if (s.state === "idle" && this.liveInserter && !this.handlingPreview) {
+				// Stopped with an error or a reset before preview: keep any text already written, drop the live range.
+				if (this.liveInserter.alive && this.liveInserter.text) this.lastTranscript = this.liveInserter.text;
+				this.liveInserter = null;
+				this.liveFailedNoticeShown = false;
+			}
 			if (s.error) this.hideInstallProgress();
 			this.refreshStatusBar();
 		});
 
+		this.registerView(VIEW_TYPE_TINYASR, leaf => new TinyAsrPanelView(leaf, this));
 		this.registerCommands();
 		this.ribbonEl = this.addRibbonIcon("mic", "TinyASR: start / stop dictation", () => void this.toggleDictation());
+		this.panelRibbonEl = this.addRibbonIcon("audio-lines", "TinyASR: open panel", () => void this.activatePanel());
+		const initialView = this.app.workspace.getActiveViewOfType(MarkdownView);
+		if (initialView?.file) this.lastMarkdownPath = initialView.file.path;
+		this.registerEvent(this.app.workspace.on("active-leaf-change", () => {
+			const v = this.app.workspace.activeLeaf?.view;
+			if (v instanceof MarkdownView && v.file) this.lastMarkdownPath = v.file.path;
+		}));
+		this.registerEvent(this.app.workspace.on("file-open", file => {
+			if (file && file.path.endsWith(".md")) this.lastMarkdownPath = file.path;
+		}));
 		this.statusBarEl = this.addStatusBarItem();
 		this.statusBarEl.addClass("tinyasr-status-bar");
 		this.statusBarEl.setAttribute("role", "button");
@@ -101,7 +171,7 @@ class TinyAsrPlugin extends Plugin {
 		this.applyDictationControls();
 		this.addSettingTab(new TinyAsrSettingTab(this.app, this));
 		this.registerEvent(this.app.workspace.on("file-menu", (menu, file) => {
-			if (file instanceof TFile && /\.(wav|mp3|m4a|aac|ogg|opus|webm|flac)$/i.test(file.name)) {
+			if (file instanceof TFile && MEDIA_EXT_RE.test(file.name)) {
 				menu.addItem(i => i.setTitle("Transcribe with TinyASR").setIcon("mic").onClick(() => void this.transcribeVaultFile(file)));
 			}
 		}));
@@ -115,33 +185,112 @@ class TinyAsrPlugin extends Plugin {
 
 	override onunload(): void {
 		this.indicator.hide();
+		this.liveInserter?.remove();
+		this.liveInserter = null;
 		void this.controller?.cancel();
 		this.installModal?.close();
 		this.dictationModal?.close();
 		this.statusBarEl?.remove();
 		this.statusBarEl = null;
+		this.panelRibbonEl?.remove();
+		this.panelRibbonEl = null;
+		this.app.workspace.detachLeavesOfType(VIEW_TYPE_TINYASR);
 		void this.engine?.dispose();
 		this.engine = null;
 		this.store?.close();
 	}
 
-	// ------------------------------------------------------------------ quick controls
+	// ------------------------------------------------------------------ panel and quick controls
 
-	/** One button / hotkey that starts dictation, stops it, or reopens the review window. */
+	/** Opens (or reveals) the dedicated TinyASR tab, usually in the right sidebar. */
+	async activatePanel(): Promise<void> {
+		const existing = this.app.workspace.getLeavesOfType(VIEW_TYPE_TINYASR)[0];
+		if (existing) {
+			await this.app.workspace.revealLeaf(existing);
+			return;
+		}
+		const leaf = this.app.workspace.getRightLeaf(false) ?? this.app.workspace.getLeaf("tab");
+		if (!leaf) {
+			new Notice("TinyASR: could not open a panel in this workspace.");
+			return;
+		}
+		await leaf.setViewState({ type: VIEW_TYPE_TINYASR, active: true });
+		await this.app.workspace.revealLeaf(leaf);
+	}
+
+	/** The note the user is working in, even while focus is in the TinyASR sidebar tab. */
+	activeMarkdownView(): MarkdownView | null {
+		const active = this.app.workspace.activeLeaf?.view;
+		if (active instanceof MarkdownView && active.file) return active;
+		if (this.lastMarkdownPath) {
+			const latched = findMarkdownView(this.app, this.lastMarkdownPath);
+			if (latched?.file) return latched;
+		}
+		const recent = this.app.workspace.getMostRecentLeaf?.()?.view;
+		if (recent instanceof MarkdownView && recent.file) return recent;
+		return activeMarkdownView(this.app);
+	}
+
+	/** One button / hotkey that starts dictation from the selected input, stops it, or reopens review. */
 	async toggleDictation(): Promise<void> {
 		if (!this.engine || !this.controller) {
 			new Notice("TinyASR: the speech engine is not ready. Open Settings → TinyASR and check Diagnostics.");
 			return;
 		}
 		const state = this.controller.state;
-		if (state === "idle") await this.controller.startMicrophone("microphone");
+		if (state === "idle") await this.startDictation();
 		else if (state === "preparing" || state === "recording") await this.controller.stop();
 		else if (state === "preview") this.openDictationWindow();
 	}
 
+	/** Starts microphone or system-audio capture using the selected input, with live note insertion when enabled. */
+	async startDictation(source?: "microphone" | "system", opts: { live?: boolean } = {}): Promise<void> {
+		if (!this.engine || !this.controller) {
+			new Notice("TinyASR: the speech engine is not ready. Open Settings → TinyASR and check Diagnostics.");
+			return;
+		}
+		if (this.controller.isBusy) {
+			new Notice("TinyASR is already busy.");
+			return;
+		}
+		const chosen = source ?? this.settings.inputSource;
+		if (chosen === "system" && !this.settings.systemAudioDeviceId && !this.capabilities.displayMedia) {
+			new Notice("TinyASR: system audio capture is not available here. Pick a loopback audio input in the TinyASR panel or use the microphone.");
+			return;
+		}
+		const wantLive = opts.live ?? this.settings.liveInsert;
+		const liveSupported = this.settings.insertMode === "cursor" || this.settings.insertMode === "end";
+		this.liveFailedNoticeShown = false;
+		this.handlingPreview = false;
+		// startMicrophone captures the target note synchronously before its first await.
+		const run = this.controller.startMicrophone(chosen);
+		const target = this.controller.target;
+		if (wantLive && liveSupported && target.path && target.cursor) {
+			const inserter = new LiveInserter(this.app, target.path, target.cursor);
+			this.liveInserter = inserter.alive ? inserter : null;
+		} else {
+			this.liveInserter = null;
+		}
+		await run;
+		if (this.controller.state === "idle" && this.liveInserter) {
+			this.liveInserter = null;
+		}
+	}
+
+	/** Cancel the current recording/transcription; explicit cancel also removes text live-inserted in this session. */
+	async cancelDictation(): Promise<void> {
+		if (this.liveInserter) {
+			this.liveInserter.remove();
+			this.liveInserter = null;
+		}
+		this.handlingPreview = false;
+		await this.controller.cancel();
+		if (this.dictationModal) this.dictationModal.close();
+	}
+
 	private async onStatusBarClick(): Promise<void> {
 		if (this.controller?.state === "transcribing" || this.controller?.state === "finalizing") {
-			this.dictationModal?.open();
+			this.openDictationWindow();
 			return;
 		}
 		await this.toggleDictation();
@@ -178,7 +327,7 @@ class TinyAsrPlugin extends Plugin {
 					action = "Preparing dictation";
 					break;
 				case "recording":
-					text = `TinyASR: Recording ${formatTime(s.elapsed)}`;
+					text = `TinyASR: ${s.source === "system" ? "Sys audio" : "Mic"} ${formatTime(s.elapsed)}`;
 					stateClass = "is-recording";
 					action = "Stop dictation";
 					break;
@@ -244,9 +393,10 @@ class TinyAsrPlugin extends Plugin {
 			hotkeys: [{ modifiers: ["Mod", "Shift"], key: "D" }],
 			callback: () => void this.toggleDictation(),
 		});
+		this.addCommand({ id: "open-panel", name: "Open TinyASR panel", icon: "audio-lines", callback: () => void this.activatePanel() });
 		this.addCommand({ id: "start-dictation", name: "Start dictation", icon: "mic", checkCallback: (checking: boolean) => {
 			if (c.isBusy) return false;
-			if (!checking) void c.startMicrophone("microphone");
+			if (!checking) void this.startDictation();
 			return true;
 		} });
 		this.addCommand({ id: "stop-dictation", name: "Stop dictation", icon: "square", checkCallback: (checking: boolean) => {
@@ -256,13 +406,13 @@ class TinyAsrPlugin extends Plugin {
 		} });
 		this.addCommand({ id: "cancel-transcription", name: "Cancel transcription", icon: "x", checkCallback: (checking: boolean) => {
 			if (!c.isBusy) return false;
-			if (!checking) void c.cancel().then(() => this.dictationModal?.close());
+			if (!checking) void this.cancelDictation();
 			return true;
 		} });
-		this.addCommand({ id: "transcribe-audio-file", name: "Transcribe audio file", icon: "file-audio", callback: () => void this.transcribePickedFile() });
-		this.addCommand({ id: "transcribe-system-audio", name: "Transcribe system audio (experimental)", icon: "monitor", checkCallback: (checking: boolean) => {
-			if (!this.capabilities.displayMedia || c.isBusy) return false;
-			if (!checking) void c.startMicrophone("system");
+		this.addCommand({ id: "transcribe-audio-file", name: "Transcribe audio or video file", icon: "file-audio", callback: () => void this.transcribePickedFile() });
+		this.addCommand({ id: "transcribe-system-audio", name: "Transcribe system audio", icon: "monitor", checkCallback: (checking: boolean) => {
+			if (c.isBusy || (!this.capabilities.displayMedia && !this.settings.systemAudioDeviceId)) return false;
+			if (!checking) void this.startDictation("system");
 			return true;
 		} });
 		this.addCommand({ id: "insert-last-transcript", name: "Insert last transcript", icon: "clipboard-paste", checkCallback: (checking: boolean) => {
@@ -281,8 +431,30 @@ class TinyAsrPlugin extends Plugin {
 	// ------------------------------------------------------------------ files
 
 	async transcribeVaultFile(file: TFile): Promise<void> {
-		const bytes = await this.app.vault.readBinary(file);
-		await this.controller.transcribeBytes(bytes, file.name);
+		try {
+			const bytes = await this.app.vault.readBinary(file);
+			await this.controller.transcribeBytes(bytes, file.name);
+		} catch (e) {
+			new Notice(`TinyASR: could not read ${file.name}: ${e instanceof Error ? e.message : String(e)}`, 8000);
+		}
+	}
+
+	async transcribeBytes(bytes: ArrayBuffer, name: string): Promise<void> {
+		await this.controller.transcribeBytes(bytes, name);
+	}
+
+	async transcribeDroppedFile(file: File): Promise<void> {
+		if (this.controller.isBusy) {
+			new Notice("TinyASR is already busy.");
+			return;
+		}
+		try {
+			const bytes = await file.arrayBuffer();
+			if (bytes.byteLength === 0) throw new Error("the file is empty");
+			await this.controller.transcribeBytes(bytes, file.name || "audio");
+		} catch (e) {
+			new Notice(`TinyASR: could not transcribe ${file.name}: ${e instanceof Error ? e.message : String(e)}`, 8000);
+		}
 	}
 
 	async transcribePickedFile(): Promise<void> {
@@ -302,10 +474,10 @@ class TinyAsrPlugin extends Plugin {
 
 	// ------------------------------------------------------------------ preview and insertion
 
-	private lastTranscript: string | null = null;
+	lastTranscript: string | null = null;
 
 	private captureTarget(): DictationTarget {
-		const view = this.app.workspace.getActiveViewOfType(MarkdownView);
+		const view = this.activeMarkdownView();
 		if (!view?.file) return { file: null, path: null, cursor: null };
 		return { file: view.file, path: view.file.path, cursor: view.editor.getCursor("from") };
 	}
@@ -313,7 +485,10 @@ class TinyAsrPlugin extends Plugin {
 	private showPreview(): void {
 		this.lastTranscript = this.controller.transcriptWithTimestamps();
 		if (!this.settings.showPreviewAfterStop && this.controller.source !== "file") {
-			void this.insert(this.lastTranscript, this.settings.insertMode, false).then(r => { if (r) new Notice(r); });
+			void this.insert(this.lastTranscript, this.settings.insertMode, false).then(r => {
+				if (r) new Notice(r);
+				if (this.controller.state === "preview") this.controller.dismissPreview();
+			});
 			return;
 		}
 		this.openDictationWindow();

@@ -3,7 +3,9 @@
  * WebAssembly is to dictate a note.
  */
 import { Notice, PluginSettingTab, Setting, TFolder } from "obsidian";
-import type { App } from "obsidian";
+import type { App, DropdownComponent } from "obsidian";
+import { listAudioInputs } from "@/capture/audio-devices";
+import { electronLoopbackAvailable } from "@/capture/system-audio-capture";
 import { allAsrCodes, CATALOG, languageDisplayName, lidUntranscribableCodes, normalizeAsrCode, packById } from "@/models/catalog";
 import { describePlatform } from "@/platform/platform";
 import { choosePack, type TinyAsrSettings } from "@/settings/settings";
@@ -61,8 +63,9 @@ export class TinyAsrSettingTab extends PluginSettingTab {
 		}
 		new Setting(containerEl)
 			.setName("Start dictating")
-			.setDesc("Open a note, put the cursor where text should go, then start. Default shortcut: Ctrl/Cmd + Shift + D (change it under Settings → Hotkeys).")
-			.addButton(b => b.setButtonText("Start dictation").setCta().onClick(() => void this.plugin.controller.startMicrophone("microphone")));
+			.setDesc("Open a note, put the cursor where text should go, then start. Default shortcut: Ctrl/Cmd + Shift + D (change it under Settings → Hotkeys). Choose the input, device and output in the TinyASR panel.")
+			.addButton(b => b.setButtonText("Start dictation").setCta().onClick(() => void this.plugin.startDictation()))
+			.addButton(b => b.setButtonText("Open TinyASR panel").onClick(() => void this.plugin.activatePanel()));
 
 		// ------------------------------------------------------------------ Basic
 		containerEl.createEl("h3", { text: "Language" });
@@ -132,7 +135,11 @@ export class TinyAsrSettingTab extends PluginSettingTab {
 			);
 
 		containerEl.createEl("h3", { text: "Inserting text" });
-		new Setting(containerEl).setName("Show the review window before inserting").setDesc("Off: the final text goes straight to the note. The transcript is never typed into the note while you speak.").addToggle(t => t.setValue(s().showPreviewAfterStop).onChange(async v => { s().showPreviewAfterStop = v; await this.plugin.saveSettings(); }));
+		new Setting(containerEl)
+			.setName("Write directly into the note while speaking (live)")
+			.setDesc("On: committed phrases appear in the current note as you dictate (\"At the cursor\" or \"At the end\"; no review window on stop). Off: the full transcript opens for review first. Explicit Cancel removes live-inserted text.")
+			.addToggle(t => t.setValue(s().liveInsert).onChange(async v => { s().liveInsert = v; await this.plugin.saveSettings(); }));
+		new Setting(containerEl).setName("Show the review window before inserting").setDesc("Used when live insertion is off (or for New note / Clipboard): the transcript opens in the review window before anything is inserted.").addToggle(t => t.setValue(s().showPreviewAfterStop).onChange(async v => { s().showPreviewAfterStop = v; await this.plugin.saveSettings(); }));
 		new Setting(containerEl)
 			.setName("Where to insert")
 			.setDesc("The review window always lets you choose; this is the default action.")
@@ -160,17 +167,47 @@ export class TinyAsrSettingTab extends PluginSettingTab {
 			.addDropdown(dd => dd.addOption("1", "Fast (greedy)").addOption("4", "Balanced (beam 4)").setValue(String(s().beam)).onChange(async v => { s().beam = v === "4" ? 4 : 1; await this.plugin.saveSettings(); }));
 		this.renderScriptVariants(containerEl);
 
-		// ------------------------------------------------------------------ Microphone
-		containerEl.createEl("h3", { text: "Microphone" });
+		// ------------------------------------------------------------------ Input
+		containerEl.createEl("h3", { text: "Input" });
+		new Setting(containerEl)
+			.setName("Main dictation input")
+			.setDesc("What the ribbon, status bar, hotkey and the TinyASR panel's main button record from. Echo-cancelled microphones are not used for system audio.")
+			.addDropdown(dd =>
+				dd.addOption("microphone", "Microphone").addOption("system", "System audio").setValue(s().inputSource).onChange(async v => {
+					s().inputSource = v === "system" ? "system" : "microphone";
+					await this.plugin.saveSettings();
+					this.display();
+				}),
+			);
+		new Setting(containerEl)
+			.setName("Microphone device")
+			.setDesc("Which physical or virtual microphone to record from. The list is filled from this device's audio inputs.")
+			.addDropdown(dd => {
+				dd.addOption("", "System default microphone");
+				dd.setValue(s().microphoneDeviceId || "");
+				dd.onChange(async v => { s().microphoneDeviceId = v; await this.plugin.saveSettings(); });
+				void this.fillAudioInputs(dd, "microphone");
+			});
+		new Setting(containerEl)
+			.setName("System audio input")
+			.setDesc(electronLoopbackAvailable()
+				? "On Obsidian desktop the default “Automatic” option captures the whole system playback directly (no share dialog, no screen video). You can also pick a specific loopback/monitor input here."
+				: "How system playback is captured. On Linux/PipeWire, PulseAudio or Windows with a loopback device (Monitor of…, Stereo Mix, virtual cable) pick it here for direct capture without a share dialog; otherwise use the screen/tab share dialog and tick “Share audio”.")
+			.addDropdown(dd => {
+				dd.addOption("", electronLoopbackAvailable() ? "Whole system audio (automatic)" : "Screen / tab share dialog");
+				dd.setValue(s().systemAudioDeviceId || "");
+				dd.onChange(async v => { s().systemAudioDeviceId = v; await this.plugin.saveSettings(); this.display(); });
+				void this.fillAudioInputs(dd, "system");
+			});
 		new Setting(containerEl)
 			.setName("Microphone processing")
 			.setDesc("Raw (recommended): the model was trained on unprocessed audio. Browser processing turns on echo cancellation, noise suppression and gain control.")
 			.addDropdown(dd => dd.addOption("raw", "Raw").addOption("browser", "Browser processing").setValue(s().micProcessing).onChange(async v => { s().micProcessing = v === "browser" ? "browser" : "raw"; await this.plugin.saveSettings(); }));
+		new Setting(containerEl).setName("System audio (capture test)").setDesc(this.systemAudioDescription()).addButton(b => b.setButtonText("Start system audio").setDisabled(!this.plugin.capabilities.displayMedia && !s().systemAudioDeviceId).onClick(() => void this.plugin.startDictation("system")));
 		new Setting(containerEl).setName("Keep recordings in the vault").setDesc("Off by default. When on, each dictation is saved as a WAV file in the folder below. Audio never leaves your device either way.").addToggle(t => t.setValue(s().keepRecordingsInVault).onChange(async v => { s().keepRecordingsInVault = v; await this.plugin.saveSettings(); this.display(); }));
 		if (s().keepRecordingsInVault) {
 			new Setting(containerEl).setName("Recordings folder").addText(t => t.setValue(s().recordingsFolder).onChange(async v => { s().recordingsFolder = v; await this.plugin.saveSettings(); }));
 		}
-		new Setting(containerEl).setName("System audio (experimental)").setDesc(this.systemAudioDescription()).addButton(b => b.setButtonText("Try system audio").setDisabled(!this.plugin.capabilities.displayMedia).onClick(() => void this.plugin.controller.startMicrophone("system")));
 
 		// ------------------------------------------------------------------ Vocabulary
 		containerEl.createEl("h3", { text: "Vocabulary" });
@@ -225,11 +262,24 @@ export class TinyAsrSettingTab extends PluginSettingTab {
 		}
 	}
 
+	private async fillAudioInputs(dd: DropdownComponent, kind: "microphone" | "system"): Promise<void> {
+		const devices = await listAudioInputs();
+		for (const d of devices) {
+			const label = kind === "system" && d.isMonitor ? `${d.label} (loopback)` : d.label;
+			dd.addOption(d.deviceId, label);
+		}
+		const saved = kind === "microphone" ? this.plugin.settings.microphoneDeviceId : this.plugin.settings.systemAudioDeviceId;
+		if (saved && !devices.some(d => d.deviceId === saved)) dd.addOption(saved, "Saved input (not currently connected)");
+		dd.setValue(saved || "");
+	}
+
 	private systemAudioDescription(): string {
 		const c = this.plugin.capabilities;
-		if (c.isMobile) return "Not available in Obsidian on phones and tablets: the app has no API for capturing other apps' audio. Use the microphone or an audio file.";
-		if (!c.displayMedia) return "This device's window cannot share system audio (getDisplayMedia missing). Use the microphone or an audio file.";
-		return "Best effort: depends on the browser engine, the system and ticking “Share audio” in the dialog. If no audio track is shared, nothing is recorded and you are told so.";
+		const s = this.plugin.settings;
+		const route = s.systemAudioDeviceId ? "the selected loopback audio input" : electronLoopbackAvailable() ? "automatic whole-system loopback audio" : "the screen/tab share dialog";
+		if (c.isMobile) return "Phones and tablets have no system-audio API. Use the microphone or an audio/video file.";
+		if (!c.displayMedia && !s.systemAudioDeviceId) return "This window cannot share screen audio (getDisplayMedia is missing) and no loopback input is selected. Pick an audio input above or use the microphone.";
+		return `Uses ${route}. For the share dialog, enable “Share audio” (tab or screen) — if the dialog offers no audio, select a loopback/monitor input above instead. If no audio track arrives, nothing is recorded and you are told.`;
 	}
 
 	private renderDiagnostics(containerEl: HTMLElement): void {

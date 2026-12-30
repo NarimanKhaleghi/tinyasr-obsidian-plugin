@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TinyASR Dictation — design directions</title>
+<meta name="robots" content="noindex, nofollow">
+<style>
+  :root { --bg:#0d0b12; --surface:#17131f; --surface-2:#1f1a2b; --text:#f4f0fb; --muted:#b7aec9; --border:#2d2640; --accent:#a78bfa; --gutter:clamp(1.1rem,4vw,2.5rem); }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--bg); color:var(--text); font-family:"Space Grotesk","Vazirmatn",system-ui,sans-serif; line-height:1.6; }
+  @font-face { font-family:"Space Grotesk"; src:url("../docs/assets/fonts/space-grotesk-var.woff2") format("woff2"); font-weight:300 700; font-display:swap; }
+  @font-face { font-family:"Vazirmatn"; src:url("../docs/assets/fonts/vazirmatn-var.woff2") format("woff2"); font-weight:100 900; font-display:swap; }
+  .page { width:min(100% - 2*var(--gutter), 80rem); margin-inline:auto; padding-block:clamp(2rem,5vw,4rem); }
+  h1,h2,h3,p { margin:0; }
+  h1 { font-size:clamp(2.2rem,5vw,3.6rem); line-height:1.05; letter-spacing:-.04em; max-width:18ch; }
+  .lede { color:var(--muted); max-width:62ch; margin-top:1rem; }
+  .kicker { color:var(--accent); font:600 .75rem/1.4 ui-monospace,monospace; letter-spacing:.14em; text-transform:uppercase; margin-bottom:.6rem; }
+  .directions { display:grid; gap:1.5rem; margin-top:2.5rem; }
+  .dir { border:1px solid var(--border); border-radius:20px; background:var(--surface); padding:clamp(1rem,2.5vw,2rem); display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1.15fr); gap:clamp(1rem,3vw,2.5rem); }
+  .dir:nth-child(2) { background:#f3efe7; color:#1b1712; border-color:#d8cfbf; --muted:#62594c; --accent:#0b5c63; --surface:#faf7f0; --surface-2:#ebe4d6; --border:#d8cfbf; }
+  .dir:nth-child(3) { background:#090b09; color:#d7ffd9; border-color:#27402a; --muted:#8fb596; --accent:#b6ff5c; --surface:#10140f; --surface-2:#151b14; --border:#27402a; }
+  .dir h2 { font-size:clamp(1.5rem,2.6vw,2.1rem); line-height:1.15; margin-bottom:.5rem; }
+  .dir h3 { font-size:.95rem; margin:1.2rem 0 .4rem; }
+  .dir p, .dir li { color:var(--muted); font-size:.93rem; }
+  .dir ul { margin:.4rem 0 0; padding-inline-start:1.1rem; display:grid; gap:.35rem; }
+  .label { display:inline-block; padding:3px 9px; border:1px solid var(--accent); border-radius:999px; color:var(--accent); font-size:.72rem; font-weight:600; margin-bottom:.8rem; }
+  .hero-mini { border:1px solid var(--border); border-radius:14px; background:var(--surface); padding:1.1rem; display:flex; flex-direction:column; gap:.8rem; min-height:220px; justify-content:center; }
+  .hero-mini .brandline { display:flex; align-items:center; gap:.5rem; font-weight:700; font-size:.9rem; }
+  .mark { width:26px; height:26px; border-radius:8px; background:var(--accent); color:var(--bg); display:grid; place-items:center; font-size:.8rem; }
+  .hero-mini h3 { margin:0; color:inherit; font-size:clamp(1.3rem,2vw,1.9rem); line-height:1.1; letter-spacing:-.03em; }
+  .hero-mini p { margin:0; font-size:.8rem; }
+  .mini-cta { display:inline-flex; width:fit-content; padding:.45rem .8rem; border-radius:8px; background:var(--accent); color:var(--bg); font-size:.78rem; font-weight:700; }
+  .swatches { display:flex; flex-wrap:wrap; gap:.4rem; margin-top:.6rem; }
+  .swatch { display:flex; align-items:center; gap:.35rem; padding:3px 7px; border:1px solid var(--border); border-radius:8px; font-size:.72rem; color:var(--muted); }
+  .swatch i { width:14px; height:14px; border-radius:4px; display:inline-block; }
+  .type-sample { font-size:1.4rem; margin-top:.5rem; line-height:1.4; }
+  .editorial { font-family:Georgia,"Times New Roman",serif; }
+  .mono { font-family:ui-monospace,"SFMono-Regular",Consolas,monospace; }
+  .persian { font-family:"Vazirmatn",Tahoma,sans-serif; direction:rtl; font-size:1.15rem; line-height:1.9; }
+  @media (max-width:780px) { .dir { grid-template-columns:1fr; } }
+</style>
+</head>
+<body>
+<main class="page">
+  <p class="kicker">TinyASR Dictation · internal direction study · noindex</p>
+  <h1>Three directions for the project intro page.</h1>
+  <p class="lede">The user delegated the visual choice. Three genuinely different layout archetypes and type pairings were drafted; <strong>Voice in the vault</strong> was chosen as the most distinctive fit for an offline dictation tool inside Obsidian. All directions ground the page in real screenshots and honest tested/untested status.</p>
+  <div class="directions">
+    <section class="dir">
+      <div>
+        <span class="label">Chosen · distinctive</span>
+        <h2>Voice in the vault</h2>
+        <p><strong>Concept:</strong> Obsidian after hours with one live recording surface: asymmetric product split, numbered feature index, real screenshots, violet signal accent.</p>
+        <h3>Why it fits</h3>
+        <p>Speaks the audience's visual language (dark workspace, Markdown vault) while making the panel and live transcript the hero. Space Grotesk + Vazirmatn carry both languages cleanly.</p>
+        <h3>References (principles, not assets)</h3>
+        <ul>
+          <li>Obsidian's own dark workspace: quiet surfaces, one accent, type does the work.</li>
+          <li>Linear's product pages: precise spacing, restrained motion, real interface proof.</li>
+          <li>Raycast's release pages: compact feature index, clear keyboard-friendly CTA.</li>
+        </ul>
+        <h3>Palette</h3>
+        <div class="swatches">
+          <span class="swatch"><i style="background:#0d0b12"></i>#0d0b12</span>
+          <span class="swatch"><i style="background:#17131f"></i>#17131f</span>
+          <span class="swatch"><i style="background:#a78bfa"></i>#a78bfa</span>
+          <span class="swatch"><i style="background:#f4f0fb"></i>#f4f0fb</span>
+          <span class="swatch"><i style="background:#b7aec9"></i>#b7aec9</span>
+        </div>
+        <p>Dark: #f4f0fb on #0d0b12 ~17:1; muted #b7aec9 ~9:1; #170f24 on #a78bfa ~7.6:1. Light: #1c1628 on #f7f4fb ~15:1; white on #6d28d9 ~7.4:1.</p>
+        <h3>Type</h3>
+        <p class="type-sample">Offline dictation for Obsidian, written as you speak.</p>
+        <p class="type-sample persian">صدای شما، مستقیم روی نوت‌های Obsidian.</p>
+        <h3>Motion, density, tradeoffs</h3>
+        <p>Transform-only hero lift + waveform bars + scan line with a visible pause button; balanced density; real screenshots + CSS flow board. <strong>Tradeoff/risk:</strong> dark-first design must keep the light theme equally polished; screenshots need careful cropping on small screens.</p>
+      </div>
+      <div class="hero-mini">
+        <div class="brandline"><span class="mark">∿</span> TinyASR Dictation</div>
+        <h3>Offline dictation for Obsidian, written as you speak.</h3>
+        <p>Persian + English · live insertion · audio &amp; video · system audio</p>
+        <span class="mini-cta">Download latest release</span>
+      </div>
+    </section>
+
+    <section class="dir">
+      <div>
+        <span class="label">Clear · rejected</span>
+        <h2>Field notes</h2>
+        <p><strong>Concept:</strong> A warm editorial print feature: serif column, marginal notes, paper texture, calm teal ink; more like a magazine essay about local-first note-taking.</p>
+        <h3>Why it fits</h3>
+        <p>Readable and trust-building for long-form explanations; good for a Persian literary audience. Rejected because it is close to the skill starter's warm-paper/serif/teal fingerprint and makes the live audio product feel secondary.</p>
+        <h3>References</h3>
+        <ul>
+          <li>Magazine feature layouts: wide margins, pull quotes, clear reading measure.</li>
+          <li>Field Notebook / print stationery: tactile paper, ink, numbered notes.</li>
+          <li>iA Writer documentation: text-first, few UI ornaments.</li>
+        </ul>
+        <h3>Palette</h3>
+        <div class="swatches">
+          <span class="swatch"><i style="background:#f3efe7"></i>#f3efe7</span>
+          <span class="swatch"><i style="background:#1b1712"></i>#1b1712</span>
+          <span class="swatch"><i style="background:#0b5c63"></i>#0b5c63</span>
+          <span class="swatch"><i style="background:#62594c"></i>#62594c</span>
+        </div>
+        <p>Light: #1b1712 on #f3efe7 ~14:1; #0b5c63 on #f3efe7 ~6:1. Dark equivalent uses #eceee9 on #111412 with #7fd6d0 accent.</p>
+        <h3>Type</h3>
+        <p class="type-sample editorial">Voice notes, kept on your machine.</p>
+        <p class="type-sample persian">یادداشت‌های صوتی، همین‌جا روی دستگاه شما.</p>
+        <h3>Motion, density, tradeoffs</h3>
+        <p>One quiet reveal and margin-note hover; airy density; illustrations/diagrams rather than product screenshots. <strong>Tradeoff/risk:</strong> visually warm but less immediate; screenshots feel pasted into an essay.</p>
+      </div>
+      <div class="hero-mini" style="background:#faf7f0">
+        <div class="brandline"><span class="mark">T</span> TinyASR Dictation</div>
+        <h3 class="editorial">Voice notes, kept on your machine.</h3>
+        <p>Offline Persian and English dictation for Obsidian.</p>
+        <span class="mini-cta">Read the release notes</span>
+      </div>
+    </section>
+
+    <section class="dir">
+      <div>
+        <span class="label">Bold · rejected</span>
+        <h2>Signal console</h2>
+        <p><strong>Concept:</strong> A brutalist audio console / terminal: monospace grid, hard edges, acid-green signal fields, data readouts, waveform as instrumentation.</p>
+        <h3>Why it fits</h3>
+        <p>Very memorable for developers and makes the local WASM engine feel tangible. Rejected because the hard mono grid fights Persian RTL reading at body sizes and risks feeling like a developer tool rather than a note-taking companion.</p>
+        <h3>References</h3>
+        <ul>
+          <li>Teenage Engineering product pages: instrument-as-interface, bold grids.</li>
+          <li>Terminal dashboards: monospace data readouts, strict alignment.</li>
+          <li>Audio hardware panels: knobs, meters, signal labels.</li>
+        </ul>
+        <h3>Palette</h3>
+        <div class="swatches">
+          <span class="swatch"><i style="background:#090b09"></i>#090b09</span>
+          <span class="swatch"><i style="background:#d7ffd9"></i>#d7ffd9</span>
+          <span class="swatch"><i style="background:#b6ff5c"></i>#b6ff5c</span>
+          <span class="swatch"><i style="background:#27402a"></i>#27402a</span>
+        </div>
+        <p>Dark: #d7ffd9 on #090b09 ~17:1; #b6ff5c on #090b09 ~13:1. Light variant would use #10140f on #eef7e8 with #2d6a00 accent.</p>
+        <h3>Type</h3>
+        <p class="type-sample mono">OFFLINE DICTATION // OBSIDIAN</p>
+        <p class="type-sample persian">دیکتهٔ آفلاین در Obsidian</p>
+        <h3>Motion, density, tradeoffs</h3>
+        <p>Meter-like waveform bars, blinking status cursor, stepped reveals; dense grid; diagram and terminal output as imagery. <strong>Tradeoff/risk:</strong> high impact but tiring for long Persian text and harder to keep WCAG-friendly across both themes.</p>
+      </div>
+      <div class="hero-mini mono" style="background:#10140f">
+        <div class="brandline"><span class="mark">▮</span> TINYASR_DICTATION</div>
+        <h3 class="mono" style="letter-spacing:-.02em">OFFLINE DICTATION // OBSIDIAN</h3>
+        <p>STATUS: READY · ENGINE: WASM · CLOUD: NONE</p>
+        <span class="mini-cta">$ install --release</span>
+      </div>
+    </section>
+  </div>
+</main>
+</body>
+</html>

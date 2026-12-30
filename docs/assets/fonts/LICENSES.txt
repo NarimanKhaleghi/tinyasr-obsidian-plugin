@@ -1,0 +1,5 @@
+Vazirmatn — Copyright 2015-2024 The Vazirmatn Project Authors (https://github.com/rastikerdar/vazirmatn)
+Space Grotesk — Copyright 2020 The Space Grotesk Project Authors (https://github.com/floriankarsten/space-grotesk)
+Both font families are licensed under the SIL Open Font License, Version 1.1 (https://openfontlicense.org).
+Space Grotesk is redistributed as the unmodified Latin variable WOFF2. Vazirmatn is a subset of the unmodified
+variable WOFF2 covering Latin, Arabic/Persian, punctuation, arrows and the check mark used on this site.

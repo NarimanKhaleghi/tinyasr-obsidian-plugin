@@ -1,0 +1,6 @@
+# GitHub Pages project site: crawlers only honour the domain-root robots.txt, so this file is
+# documentation/compatibility. Per-page meta robots and sitemap.xml are the real controls.
+User-agent: *
+Allow: /
+
+Sitemap: https://narimankhaleghi.github.io/tinyasr-obsidian-plugin/sitemap.xml

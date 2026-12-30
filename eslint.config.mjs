@@ -43,4 +43,11 @@ export default ts.config(
 			"@typescript-eslint/no-require-imports": "off",
 		},
 	},
+	{
+		files: ["docs/**/*.js"],
+		languageOptions: { globals: { ...globals.browser } },
+		rules: {
+			"no-empty": ["error", { allowEmptyCatch: true }],
+		},
+	},
 );
