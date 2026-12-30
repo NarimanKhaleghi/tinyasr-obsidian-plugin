@@ -6,10 +6,12 @@
 
 ## What it does
 
-- **Microphone dictation** — speak; the draft text appears live in the dictation window; review, edit, then insert at the cursor, append to the note, copy, or create a new note.
+- **Microphone dictation** — speak; the draft text appears live in the dictation window; review, edit, then insert at the cursor, append to the note, copy, or create a new note. Start or stop from the ribbon, the status bar, the command palette, or the default hotkey **Ctrl/Cmd + Shift + D**.
 - **Audio files** — WAV, and MP3 / M4A / OGG / WebM when the device's decoder supports them, from the vault's file menu or a file picker, with progress and cancel.
 - **94 languages and variants** — every code the pinned TinyASR release offers (Persian, English, Arabic with 12 dialects, Chinese Simplified/Traditional, Japanese, Kurdish Kurmanji/Sorani, Uzbek in three scripts…), searchable by English or native name. The list is generated from the engine itself, not hand-written.
 - **Automatic language detection** — optional; the first seconds of speech pick the language among the models you have installed, with a configurable confidence threshold and fallback.
+- **Status-bar control and quick setup** — the status bar shows the current state (ready, recording with elapsed time, transcribing or downloading %) and toggles dictation on click; Settings opens with a Quick setup block for choosing the language and preparing its model in one click.
+- **Persian / RTL ready** — Persian (`fa`) and English (`en`) are both covered by the default `en-fa` pack (one download); the dictation window renders right-to-left text correctly, and the model has been verified with real Persian speech inside Obsidian.
 - **On-device only** — no telemetry, no analytics; the only network traffic is downloading the model files you choose, each verified against a pinned SHA-256.
 - **Experimental system audio** on desktop, where the browser engine allows sharing a tab's or screen's audio; it tells you plainly when no audio track was shared.
 
@@ -44,7 +46,7 @@ Not yet submitted. Once accepted: Settings → Community plugins → Browse → 
 3. Speak. A recording pill shows the elapsed time; tap it or run **Stop dictation** when done.
 4. The dictation window shows the final text for editing. Choose **Insert at cursor**, **Append to note**, **Copy to clipboard**, **New note**, or **Discard**.
 
-To transcribe a file: right-click an audio file in the vault and choose **Transcribe with TinyASR**, or run **TinyASR: Transcribe audio file**.
+To transcribe a file: right-click an audio file in the vault and choose **Transcribe with TinyASR**, or run **TinyASR: Transcribe audio file**. Right-click inside the editor for the TinyASR start/stop and “insert last transcript” actions.
 
 ### Languages
 
@@ -79,7 +81,9 @@ What *has* been verified: the real engine, a real model and a real recording in 
 - No background recording: on mobile, locking the screen or leaving the app ends the dictation.
 - Live dictation needs the device to keep up; on a slow phone pieces of audio may be skipped (the review window says so).
 - Large files are decoded in one step; the default limit is 120 minutes (Settings → Advanced).
-- Only an English sample is covered by automated tests; other languages are selectable but untested in this repository.
+- Automated audio tests cover English and (optionally, when a Persian sample is supplied) Persian; the other languages are selectable from the generated catalog but have not been tested with recordings in this repository.
+- OS-wide global hotkeys and a system tray/menu-bar control are not possible in a pure Obsidian community plugin; the hotkey works while Obsidian is focused.
+- Microphone dictation, Windows/macOS, and mobile Obsidian have not been tested inside Obsidian yet (WAV transcription, model download/cache, Persian RTL preview and insertion have).
 - Accuracy on upsampled 8 kHz audio is lower than on 16 kHz recordings.
 
 ## Troubleshooting
@@ -100,7 +104,7 @@ TINYASR_UPSTREAM=.ci-upstream npm run test:browser   # Blob Worker in headless C
 npm run build                 # main.js (embeds the SHA-256-verified wasm)
 ```
 
-Architecture: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) · decisions: [docs/DECISIONS](docs/DECISIONS) · engine protocol: [docs/ENGINE_PROTOCOL.md](docs/ENGINE_PROTOCOL.md) · research log: [docs/RESEARCH.md](docs/RESEARCH.md) · contributing: [CONTRIBUTING.md](CONTRIBUTING.md) · guide for coding agents: [AGENTS.md](AGENTS.md).
+Roadmap and Speech Kit comparison: [docs/ROADMAP.md](docs/ROADMAP.md) · architecture: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) · decisions: [docs/DECISIONS](docs/DECISIONS) · engine protocol: [docs/ENGINE_PROTOCOL.md](docs/ENGINE_PROTOCOL.md) · research log: [docs/RESEARCH.md](docs/RESEARCH.md) · contributing: [CONTRIBUTING.md](CONTRIBUTING.md) · guide for coding agents: [AGENTS.md](AGENTS.md).
 
 ## Licence
 

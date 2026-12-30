@@ -35,6 +35,26 @@ Reference (Harvard sentences): "The birch canoe slid on the smooth planks. Glue 
 
 No WER/CER is claimed: the input is 8 kHz telephone-band audio upsampled, which is below the model's 16 kHz training rate.
 
+## 2026-12-30 — Persian (synthetic TTS sample)
+
+`fa.wav` — 14.28 s, 16 kHz mono, Persian text synthesized with `edge-tts` (`fa-IR-DilaraNeural`) on the sandbox,
+then resampled with ffmpeg. This verifies the script, RTL output and joining; it is not a human-recording
+benchmark and no WER/CER is claimed for real Persian speech.
+
+| Setting | Value |
+|---|---|
+| Device / OS | shared VM, Linux x86-64, Node 24 |
+| Engine | TinyASR `c2e03f2`, ABI 10, relaxed SIMD |
+| Packs | `en-fa` (28.7 MiB download) and `fa` (34.2 MiB download) |
+| tinylid | `fa`, p = 0.970 |
+| File API, both packs together (Node) | 3.25 s total for 14.28 s audio |
+| Obsidian 1.16.2 desktop | real `en-fa` download from the pinned GitHub URL, RTL preview (`direction: rtl`), appended into an open note correctly |
+
+Transcripts from the Node integration run:
+
+- `en-fa`: «سلام امروز هوا بسیار خوب است من در حال نوشتن یک یادداشت در برنامه ابسیدین هستم و می‌خواهم متن فارسی را با دیکته وارد کنم. این یک آزمایش برای پشتیبانی کامل از زبان فارسی است.»
+- `fa`: same sentence, with «اپسیدین» instead of «ابسیدین» (transliteration of Obsidian).
+
 ## Not yet measured
 
-Real-device load time, RTF, peak memory and 30/60-minute stability on Android, iOS, Windows and macOS; Persian, Arabic, Russian and Chinese samples; beam 4 vs beam 1 quality. Add rows here with device, OS, Obsidian version and plugin version when measured.
+Real-device load time, RTF, peak memory and 30/60-minute stability on Android, iOS, Windows and macOS; human recordings in Persian, Arabic, Russian and Chinese; microphone latency and accuracy; beam 4 vs beam 1 quality. Add rows here with device, OS, Obsidian version and plugin version when measured.

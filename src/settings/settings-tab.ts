@@ -4,9 +4,9 @@
  */
 import { Notice, PluginSettingTab, Setting, TFolder } from "obsidian";
 import type { App } from "obsidian";
-import { allAsrCodes, CATALOG, languageDisplayName, lidUntranscribableCodes, normalizeAsrCode } from "@/models/catalog";
+import { allAsrCodes, CATALOG, languageDisplayName, lidUntranscribableCodes, normalizeAsrCode, packById } from "@/models/catalog";
 import { describePlatform } from "@/platform/platform";
-import type { TinyAsrSettings } from "@/settings/settings";
+import { choosePack, type TinyAsrSettings } from "@/settings/settings";
 import { LanguageSuggestModal } from "@/ui/language-suggest-modal";
 import type { TinyAsrPlugin } from "@/main";
 
@@ -24,6 +24,45 @@ export class TinyAsrSettingTab extends PluginSettingTab {
 		const { containerEl } = this;
 		containerEl.empty();
 		const s = () => this.plugin.settings;
+
+		// ------------------------------------------------------------------ Quick setup
+		containerEl.createEl("h3", { text: "Quick setup" });
+		new Setting(containerEl)
+			.setName("Dictation language")
+			.setDesc(`Current: ${languageLabel(s().languageCode)}. ${s().languageMode === "auto" ? "Automatic detection is on." : "Persian, English and 90+ other languages are available."}`)
+			.addButton(b =>
+				b.setButtonText("Change").onClick(() => {
+					new LanguageSuggestModal(this.app, async code => {
+						const previous = s().languageCode;
+						s().languageCode = code;
+						if (s().fallbackLanguageCode === previous) s().fallbackLanguageCode = code;
+						await this.plugin.saveSettings();
+						this.display();
+					}).open();
+				}),
+			);
+		const packId = choosePack(s(), s().languageMode === "auto" ? s().fallbackLanguageCode : s().languageCode);
+		const pack = packId ? packById(packId) : undefined;
+		if (pack) {
+			new Setting(containerEl)
+				.setName(`Speech model (${pack.modelId})`)
+				.setDesc(`${(pack.compressedBytes / 1048576).toFixed(1)} MB · ${pack.languages.map(l => l.code).join(", ")} · downloaded once, then works offline.`)
+				.addButton(b =>
+					b.setButtonText("Download / prepare").onClick(async () => {
+						try {
+							await this.plugin.ensurePackInstalled(pack.modelId);
+							new Notice(`TinyASR: model ${pack.modelId} is ready`);
+						} catch (e) {
+							new Notice(`TinyASR: ${e instanceof Error ? e.message : String(e)}`, 8000);
+						}
+					}),
+				)
+				.addButton(b => b.setButtonText("All models").onClick(() => this.plugin.openModelManager()));
+		}
+		new Setting(containerEl)
+			.setName("Start dictating")
+			.setDesc("Open a note, put the cursor where text should go, then start. Default shortcut: Ctrl/Cmd + Shift + D (change it under Settings → Hotkeys).")
+			.addButton(b => b.setButtonText("Start dictation").setCta().onClick(() => void this.plugin.controller.startMicrophone("microphone")));
 
 		// ------------------------------------------------------------------ Basic
 		containerEl.createEl("h3", { text: "Language" });
@@ -74,6 +113,23 @@ export class TinyAsrSettingTab extends PluginSettingTab {
 					await this.plugin.saveSettings();
 				}));
 		}
+
+		containerEl.createEl("h3", { text: "Controls" });
+		new Setting(containerEl)
+			.setName("Dictation control")
+			.setDesc("Which one-click start/stop control is shown. Commands and hotkeys always work, including Ctrl/Cmd + Shift + D.")
+			.addDropdown(dd =>
+				dd
+					.addOption("both", "Ribbon and status bar")
+					.addOption("ribbon", "Ribbon only")
+					.addOption("statusBar", "Status bar only")
+					.addOption("commandsOnly", "Commands only")
+					.setValue(s().dictationControl)
+					.onChange(async v => {
+						s().dictationControl = v as TinyAsrSettings["dictationControl"];
+						await this.plugin.saveSettings();
+					}),
+			);
 
 		containerEl.createEl("h3", { text: "Inserting text" });
 		new Setting(containerEl).setName("Show the review window before inserting").setDesc("Off: the final text goes straight to the note. The transcript is never typed into the note while you speak.").addToggle(t => t.setValue(s().showPreviewAfterStop).onChange(async v => { s().showPreviewAfterStop = v; await this.plugin.saveSettings(); }));

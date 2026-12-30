@@ -104,6 +104,7 @@ export class DictationModal extends Modal {
 			this.langEl = head.createSpan({ cls: "tinyasr-lang" });
 			this.liveText = this.body.createDiv({ cls: "tinyasr-live-text" });
 			this.liveText.setAttribute("aria-live", "polite");
+			this.liveText.setAttribute("dir", "auto");
 			this.body.createDiv({ cls: "tinyasr-hint" }).setText("Speak now. The text below is a draft; you review it before anything goes into your note.");
 			const row = this.body.createDiv({ cls: "tinyasr-row" });
 			new ButtonComponent(row).setButtonText("Stop and review").setCta().onClick(() => void this.controller.stop());
@@ -148,6 +149,7 @@ export class DictationModal extends Modal {
 		if (s.dropped > 0) meta.createSpan({ cls: "tinyasr-warn" }).setText(`${s.dropped} audio pieces were skipped because the device could not keep up.`);
 		if (s.error) meta.createSpan({ cls: "tinyasr-warn" }).setText(s.error);
 		const ta = this.body.createEl("textarea", { cls: "tinyasr-preview" });
+		ta.setAttribute("dir", "auto");
 		this.textarea = ta;
 		ta.value = this.controller.transcriptWithTimestamps();
 		ta.spellcheck = false;

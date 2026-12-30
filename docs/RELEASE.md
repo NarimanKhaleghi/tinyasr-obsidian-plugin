@@ -1,6 +1,6 @@
 # Release checklist
 
-Status today: **pre-release**. The acceptance tests of the specification (§15.6) are not complete — most importantly no run inside Obsidian on any platform has been recorded yet — so no version may be called "ready" or published to the Community Plugins directory.
+Status today: **pre-release 0.1.0**. Inside Obsidian 1.16.2 desktop on Linux the plugin now loads, downloads/verifies/caches models from the pinned GitHub URL, transcribes WAV files in English and Persian, shows RTL previews and inserts Markdown. Microphone dictation, Windows/macOS and mobile Obsidian have not been tested yet, so no version may be called "ready" or published to the Community Plugins directory.
 
 ## Every release
 
@@ -13,8 +13,8 @@ Status today: **pre-release**. The acceptance tests of the specification (§15.6
 
 ## Before the first public release (blocking)
 
-- [ ] Platform checklist run on Linux, Windows, macOS, Android and iOS inside Obsidian; results in `docs/BENCHMARKS.md`
-- [ ] Persian (and at least Arabic, Russian, Chinese) recordings transcribed and recorded
+- [ ] Platform checklist run on Linux (microphone still pending), Windows, macOS, Android and iOS inside Obsidian; results in `docs/BENCHMARKS.md`
+- [x] Persian recording transcribed and recorded (`fa` and `en-fa` packs, optional integration test + Obsidian desktop file path); still to do: Arabic, Russian, Chinese
 - [ ] Owner decisions: plugin licence (`LICENSE`), final name and icon, the introduction text
 - [ ] `README.md` lists only what the release contains
 

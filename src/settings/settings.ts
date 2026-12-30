@@ -8,6 +8,7 @@ import type { ContextBias } from "@/engine/engine-core";
 export type LanguageMode = "manual" | "auto";
 export type InsertMode = "cursor" | "end" | "clipboard" | "newNote";
 export type MicProcessing = "raw" | "browser";
+export type DictationControl = "ribbon" | "statusBar" | "both" | "commandsOnly";
 
 export interface TinyAsrSettings {
 	/** Settings schema version, for migrations. */
@@ -23,6 +24,8 @@ export interface TinyAsrSettings {
 	/** language code → pack id the user chose (default: the smallest pack with the language). */
 	packChoice: Record<string, string>;
 	insertMode: InsertMode;
+	/** Where the one-click start/stop control appears (commands/hotkeys always work). */
+	dictationControl: DictationControl;
 	newNoteNameTemplate: string;
 	newNoteFolder: string;
 	showPreviewAfterStop: boolean;
@@ -53,6 +56,7 @@ export const DEFAULT_SETTINGS: TinyAsrSettings = {
 	lidConfidenceThreshold: 0.6,
 	packChoice: {},
 	insertMode: "cursor",
+	dictationControl: "both",
 	newNoteNameTemplate: "Dictation {{date}}",
 	newNoteFolder: "",
 	showPreviewAfterStop: true,
@@ -87,6 +91,7 @@ export function migrateSettings(raw: Partial<TinyAsrSettings> | undefined): Tiny
 	s.packChoice = { ...(raw?.packChoice ?? {}) };
 	if (s.languageMode !== "auto" && s.languageMode !== "manual") s.languageMode = "manual";
 	if (!["cursor", "end", "clipboard", "newNote"].includes(s.insertMode)) s.insertMode = "cursor";
+	if (!["ribbon", "statusBar", "both", "commandsOnly"].includes(s.dictationControl)) s.dictationControl = "both";
 	if (s.beam !== 1 && s.beam !== 4) s.beam = 1;
 	s.languageCode = normalizeAsrCode(s.languageCode) ?? DEFAULT_SETTINGS.languageCode;
 	s.fallbackLanguageCode = normalizeAsrCode(s.fallbackLanguageCode) ?? s.languageCode;

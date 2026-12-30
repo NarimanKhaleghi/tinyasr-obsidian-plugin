@@ -15,7 +15,7 @@ cd "$dir"
 git remote get-origin origin >/dev/null 2>&1 || git remote add origin https://github.com/dkaraush/tinyasr.git
 git fetch --depth 1 --filter=blob:none -q origin "$commit"
 git sparse-checkout init --no-cone >/dev/null 2>&1 || true
-patterns=(/include/ /Cargo.toml /LICENSE /README.md "/web/*.wasm" /models/silero_vad.onnx.gz /models/tinylid.bin.gz)
+patterns=(/include/ /Cargo.toml /LICENSE /README.md "/web/*.wasm" /models/silero_vad.onnx.gz /models/tinylid.bin.gz /models/tinypar.tpar.gz)
 for p in "${packs[@]}"; do patterns+=("/models/${p}.tzf.gz"); done
 git sparse-checkout set --no-cone "${patterns[@]}" >/dev/null
 git checkout -q FETCH_HEAD

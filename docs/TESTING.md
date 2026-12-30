@@ -6,6 +6,7 @@
 |---|---|---|---|
 | Unit | `npm test` | resampler (rates, tone, streaming == whole file), sanitation, WAV parser (16/8/24/32-bit, float), transcript reducer semantics, catalog integrity (checksums, unique codes, names, LID→ASR mapping) | nothing |
 | Integration | `TINYASR_UPSTREAM=<pinned checkout> npx vitest run tests/integration` | the **real** wasm, the real `en-ru-uk` pack and the real fixture through `EngineCore` and `EngineDispatcher`: streaming events, file API with timestamps, tinylid, one-language rule, cancel, reload, dispose | the pinned upstream files (≈ 80 MB: `bash scripts/fetch-upstream-ci.sh .ci-upstream`) |
+| Persian integration (optional) | `TINYASR_UPSTREAM=<…> TINYASR_PERSIAN_AUDIO=/path/persian.wav npx vitest run tests/integration/persian.test.ts` | real `fa` and `en-fa` packs transcribe a Persian recording; tinylid detects Persian; Persian joining and punctuation are intact | pinned checkout plus `models/fa.tzf.gz`, `models/en-fa.tzf.gz` and a mono 16 kHz Persian WAV |
 | Browser harness | `TINYASR_UPSTREAM=<…> node tests/e2e/browser-worker-harness.mjs` | the Worker bundle starts from a Blob URL in Chromium, shakes hands, and transcribes through the protocol with transferred buffers | Playwright Chromium |
 | Assets | `node scripts/verify-assets.mjs` | every catalog checksum matches the pinned upstream files | network or `--upstream` |
 | CI | `.github/workflows/ci.yml` | lint, typecheck, unit, build (with embedded wasm), asset verification, integration, browser harness | — |
@@ -22,7 +23,7 @@ Run on each target with the release files installed in a real Obsidian. Record r
 4. Transcribe a WAV from the vault via the file context menu.
 5. Microphone: allow, dictate 30 s, stop, review, insert at cursor / end / clipboard / new note.
 6. Switch to a different note while recording, stop: the review window asks where to insert; nothing lands in an unrelated note.
-7. Persian: install `fa` or `en-fa`, dictate a Persian sentence, insert — text order and joining must be intact.
+7. Persian: install `fa` or `en-fa`, dictate (or transcribe a Persian WAV), insert — preview must be right-to-left and text order and joining intact. (File transcription path passed on Linux desktop in Obsidian 1.16.2; microphone still to be checked.)
 8. Automatic mode: install tinylid, speak English then (with the pack installed) another language; observe the detected-language label and the fallback notice.
 9. Cancel mid-recording and mid-file; confirm the recording pill disappears and a new dictation can start.
 10. Memory: a 30-minute file; observe the app stays responsive and does not crash.
@@ -31,4 +32,4 @@ Run on each target with the release files installed in a real Obsidian. Record r
 
 ## Language matrix
 
-One valid, redistributable sample per catalog language is **not** available yet; only English is covered by the fixture. Until samples exist for the other 93 codes, they are "selectable, untested". Add samples under `tests/fixtures/` with their licence recorded in `tests/fixtures/README.md`.
+One valid, redistributable sample per catalog language is **not** available yet. English is covered by the fixture; Persian was checked manually with a synthetic TTS recording (both `en-fa` and `fa` packs) and has an optional integration test when `TINYASR_PERSIAN_AUDIO` is supplied. The other 92 codes are "selectable, untested". Add samples under `tests/fixtures/` with their licence recorded in `tests/fixtures/README.md`.

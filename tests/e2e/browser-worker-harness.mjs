@@ -8,7 +8,7 @@ import { createServer } from "node:http";
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { chromium } from "playwright";
-import { ensureFixture } from "../scripts/fetch-fixture.mjs";
+import { ensureFixture } from "../../scripts/fetch-fixture.mjs";
 
 const root = new URL("../../", import.meta.url).pathname;
 const upstream = process.env.TINYASR_UPSTREAM;
@@ -40,7 +40,7 @@ const server = createServer((req, res) => {
 await new Promise(r => server.listen(0, "127.0.0.1", r));
 const base = `http://127.0.0.1:${server.address().port}`;
 
-const browser = await chromium.launch();
+const browser = await chromium.launch({ executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE || undefined });
 const page = await browser.newPage();
 page.on("console", m => console.log(`  [page] ${m.text()}`));
 page.on("pageerror", e => console.log(`  [pageerror] ${e.message}`));

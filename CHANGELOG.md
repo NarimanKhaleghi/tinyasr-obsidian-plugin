@@ -4,12 +4,24 @@ All notable changes to TinyASR Dictation are documented here. The format follows
 
 ## [Unreleased]
 
+### Added
+- Status-bar control showing Ready / Preparing / Recording with elapsed time / Finishing / Transcribing % / Downloading % / Review; click or keyboard activates start/stop or opens the review window.
+- “Dictation control” setting: Ribbon and status bar, Ribbon only, Status bar only, or Commands only.
+- “Start / stop dictation” command with default hotkey Ctrl/Cmd+Shift+D; the ribbon icon now toggles start/stop too.
+- Quick setup section at the top of Settings: current language, one-click download/prepare of its model, all models, and Start dictation.
+- Editor context menu entries for start/stop dictation and inserting the last transcript.
+- RTL handling in the dictation window (`dir="auto"` on the live draft and preview textarea).
+- Persian integration test (optional, gated on `TINYASR_PERSIAN_AUDIO`) and settings migration tests; verified Persian end-to-end with real `fa` and `en-fa` packs in Obsidian 1.16.2.
+- `docs/ROADMAP.md`: comparison with Speech Kit and prioritized feature plan.
+
 ### Fixed
 - Plugin could fail to load in Obsidian with `TypeError: Illegal invocation`: capability detection now probes `AudioContext.prototype.audioWorklet` with `in` instead of invoking the Web IDL getter on the prototype.
 - Install-progress and model-manager modals threw `DOMException` because multiple CSS classes were passed to Obsidian's single-token `addClass()`; each class is now added separately.
 - The install-progress modal stayed open after a model finished downloading or a transcription failed; it now closes on completion and on error.
 - An engine startup failure no longer aborts `Plugin.onload()`; the plugin stays available with a notice so Settings/Diagnostics and retry remain reachable.
-- `scripts/fetch-upstream-ci.sh` resolved `pins.json` through a bare relative path, which broke `require()` in Node.
+- `scripts/fetch-upstream-ci.sh` resolved `pins.json` through a bare relative path, which broke `require()` in Node; CI fetch now also includes `tinypar.tpar.gz`.
+- `tests/e2e/browser-worker-harness.mjs` imported the fixture helper from the wrong directory and relied on a non-declared Playwright package; Playwright is now a devDependency and an optional `PLAYWRIGHT_CHROMIUM_EXECUTABLE` override can use system Chrome.
+- `npm run typecheck` failed on a fresh checkout because git-ignored generated modules did not exist yet; `scripts/ensure-generated.mjs` writes placeholders that `npm run build` replaces.
 
 ## [0.1.0] — 2026-12-30 (pre-release)
 

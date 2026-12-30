@@ -147,6 +147,44 @@
 	color: var(--tinyasr-warn);
 }
 
+/* ---- status bar control (desktop) ---- */
+.tinyasr-status-bar {
+	display: inline-flex;
+	align-items: center;
+	gap: 6px;
+	cursor: pointer;
+	user-select: none;
+}
+
+.tinyasr-status-bar:hover {
+	color: var(--text-normal);
+}
+
+.tinyasr-status-dot {
+	display: inline-block;
+	width: 8px;
+	height: 8px;
+	border-radius: 50%;
+	background: var(--text-faint);
+}
+
+.tinyasr-status-bar.is-busy .tinyasr-status-dot {
+	background: var(--interactive-accent);
+}
+
+.tinyasr-status-bar.is-preview .tinyasr-status-dot {
+	background: var(--color-green, var(--interactive-accent));
+}
+
+.tinyasr-status-bar.is-recording .tinyasr-status-dot {
+	background: var(--color-red);
+	animation: tinyasr-pulse 1.4s ease-out infinite;
+}
+
+.tinyasr-status-bar.is-recording .tinyasr-status-label {
+	color: var(--text-normal);
+}
+
 /* ---- recording pill (desktop and mobile) ---- */
 .tinyasr-recording-pill {
 	position: fixed;

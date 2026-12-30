@@ -6,7 +6,7 @@
  * used anywhere in this plugin (it installs on mobile: isDesktopOnly = false).
  */
 import { encodeWav16 } from "@/audio/wav";
-import { DictationController, type DictationTarget } from "@/application/controller";
+import { DictationController, formatTime, type DictationTarget } from "@/application/controller";
 import { insertTranscript } from "@/markdown/inserter";
 import { CATALOG } from "@/models/catalog";
 import { IndexedDbAssetStore } from "@/models/storage";
@@ -36,6 +36,11 @@ class TinyAsrPlugin extends Plugin {
 	private installModal: InstallProgressModal | null = null;
 	private installAbort: AbortController | null = null;
 	private dictationModal: DictationModal | null = null;
+	private ribbonEl: HTMLElement | null = null;
+	private statusBarEl: HTMLElement | null = null;
+	private statusDotEl: HTMLElement | null = null;
+	private statusLabelEl: HTMLElement | null = null;
+	private installProgressText: string | null = null;
 
 	override async onload(): Promise<void> {
 		const loaded = await this.loadData();
@@ -75,14 +80,35 @@ class TinyAsrPlugin extends Plugin {
 			else if (s.state !== "finalizing") this.indicator.hide();
 			if (s.state === "preview") this.showPreview();
 			if (s.error) this.hideInstallProgress();
+			this.refreshStatusBar();
 		});
 
 		this.registerCommands();
-		this.addRibbonIcon("mic", "TinyASR: start dictation", () => void this.controller.startMicrophone("microphone"));
+		this.ribbonEl = this.addRibbonIcon("mic", "TinyASR: start / stop dictation", () => void this.toggleDictation());
+		this.statusBarEl = this.addStatusBarItem();
+		this.statusBarEl.addClass("tinyasr-status-bar");
+		this.statusBarEl.setAttribute("role", "button");
+		this.statusBarEl.setAttribute("tabindex", "0");
+		this.statusDotEl = this.statusBarEl.createSpan({ cls: "tinyasr-status-dot" });
+		this.statusLabelEl = this.statusBarEl.createSpan({ cls: "tinyasr-status-label", text: "TinyASR: Ready" });
+		this.statusBarEl.addEventListener("click", () => void this.onStatusBarClick());
+		this.statusBarEl.addEventListener("keydown", e => {
+			if (e.key === "Enter" || e.key === " ") {
+				e.preventDefault();
+				void this.onStatusBarClick();
+			}
+		});
+		this.applyDictationControls();
 		this.addSettingTab(new TinyAsrSettingTab(this.app, this));
 		this.registerEvent(this.app.workspace.on("file-menu", (menu, file) => {
 			if (file instanceof TFile && /\.(wav|mp3|m4a|aac|ogg|opus|webm|flac)$/i.test(file.name)) {
 				menu.addItem(i => i.setTitle("Transcribe with TinyASR").setIcon("mic").onClick(() => void this.transcribeVaultFile(file)));
+			}
+		}));
+		this.registerEvent(this.app.workspace.on("editor-menu", menu => {
+			menu.addItem(i => i.setTitle("TinyASR: start / stop dictation").setIcon("mic").onClick(() => void this.toggleDictation()));
+			if (this.lastTranscript) {
+				menu.addItem(i => i.setTitle("TinyASR: insert last transcript at cursor").setIcon("clipboard-paste").onClick(() => void this.insertLastTranscript()));
 			}
 		}));
 	}
@@ -92,9 +118,94 @@ class TinyAsrPlugin extends Plugin {
 		void this.controller?.cancel();
 		this.installModal?.close();
 		this.dictationModal?.close();
+		this.statusBarEl?.remove();
+		this.statusBarEl = null;
 		void this.engine?.dispose();
 		this.engine = null;
 		this.store?.close();
+	}
+
+	// ------------------------------------------------------------------ quick controls
+
+	/** One button / hotkey that starts dictation, stops it, or reopens the review window. */
+	async toggleDictation(): Promise<void> {
+		if (!this.engine || !this.controller) {
+			new Notice("TinyASR: the speech engine is not ready. Open Settings → TinyASR and check Diagnostics.");
+			return;
+		}
+		const state = this.controller.state;
+		if (state === "idle") await this.controller.startMicrophone("microphone");
+		else if (state === "preparing" || state === "recording") await this.controller.stop();
+		else if (state === "preview") this.openDictationWindow();
+	}
+
+	private async onStatusBarClick(): Promise<void> {
+		if (this.controller?.state === "transcribing" || this.controller?.state === "finalizing") {
+			this.dictationModal?.open();
+			return;
+		}
+		await this.toggleDictation();
+	}
+
+	/** Show/hide the ribbon icon and status-bar control according to the "Dictation control" setting. */
+	applyDictationControls(): void {
+		const mode = this.settings.dictationControl;
+		const showRibbon = mode === "ribbon" || mode === "both";
+		const showStatus = mode === "statusBar" || mode === "both";
+		if (this.ribbonEl) this.ribbonEl.style.display = showRibbon ? "" : "none";
+		if (this.statusBarEl) this.statusBarEl.style.display = showStatus ? "" : "none";
+		this.refreshStatusBar();
+	}
+
+	refreshStatusBar(): void {
+		const el = this.statusBarEl;
+		const label = this.statusLabelEl;
+		const dot = this.statusDotEl;
+		if (!el || !label || !dot) return;
+		const s = this.controller?.snapshot();
+		let text = "TinyASR: Ready";
+		let stateClass = "is-idle";
+		let action = "Start dictation";
+		if (this.installProgressText) {
+			text = `TinyASR: ${this.installProgressText}`;
+			stateClass = "is-busy";
+			action = "Downloading a speech model";
+		} else if (s) {
+			switch (s.state) {
+				case "preparing":
+					text = "TinyASR: Preparing…";
+					stateClass = "is-busy";
+					action = "Preparing dictation";
+					break;
+				case "recording":
+					text = `TinyASR: Recording ${formatTime(s.elapsed)}`;
+					stateClass = "is-recording";
+					action = "Stop dictation";
+					break;
+				case "finalizing":
+					text = "TinyASR: Finishing…";
+					stateClass = "is-busy";
+					action = "Finishing dictation";
+					break;
+				case "transcribing":
+					text = `TinyASR: Transcribing ${s.progress === null ? "" : `${Math.round(s.progress * 100)}%`}`.trim();
+					stateClass = "is-busy";
+					action = "Show transcription progress";
+					break;
+				case "preview":
+					text = "TinyASR: Review transcript";
+					stateClass = "is-preview";
+					action = "Open the transcript review window";
+					break;
+				default:
+					break;
+			}
+		}
+		label.setText(text);
+		el.setAttribute("aria-label", `TinyASR — ${action}. Click to ${action.toLowerCase()}.`);
+		el.setAttribute("title", `${text} — click to ${action.toLowerCase()}`);
+		el.removeClass("is-idle", "is-busy", "is-recording", "is-preview");
+		el.addClass(stateClass);
 	}
 
 	// ------------------------------------------------------------------ engine
@@ -126,6 +237,13 @@ class TinyAsrPlugin extends Plugin {
 
 	private registerCommands(): void {
 		const c = this.controller;
+		this.addCommand({
+			id: "toggle-dictation",
+			name: "Start / stop dictation",
+			icon: "mic",
+			hotkeys: [{ modifiers: ["Mod", "Shift"], key: "D" }],
+			callback: () => void this.toggleDictation(),
+		});
 		this.addCommand({ id: "start-dictation", name: "Start dictation", icon: "mic", checkCallback: (checking: boolean) => {
 			if (c.isBusy) return false;
 			if (!checking) void c.startMicrophone("microphone");
@@ -252,15 +370,20 @@ class TinyAsrPlugin extends Plugin {
 
 	// ------------------------------------------------------------------ model manager UI
 
+	/** Downloads the VAD and one language pack with the same progress/cancel UI used everywhere else. */
+	async ensurePackInstalled(packId: string): Promise<void> {
+		await this.models.ensureVad(p => this.showInstallProgress(p));
+		await this.models.ensurePack(packId, p => this.showInstallProgress(p), this.installAbort?.signal);
+		this.hideInstallProgress();
+	}
+
 	openModelManager(): void {
 		new ModelManagerModal(this.app, {
 			settings: () => this.settings,
 			models: () => this.models,
 			saveSettings: () => this.saveSettings(),
 			installPack: async packId => {
-				await this.models.ensureVad();
-				await this.models.ensurePack(packId, p => this.showInstallProgress(p), this.installAbort?.signal);
-				this.hideInstallProgress();
+				await this.ensurePackInstalled(packId);
 			},
 			deletePack: async packId => {
 				await this.models.deletePack(packId);
@@ -293,19 +416,25 @@ class TinyAsrPlugin extends Plugin {
 			};
 			this.installModal.open();
 		}
+		this.installProgressText = formatInstallProgress(p);
 		this.installModal.update(p, "Downloading speech model");
+		this.refreshStatusBar();
 	}
 
 	private hideInstallProgress(): void {
+		this.installProgressText = null;
+		this.refreshStatusBar();
 		window.setTimeout(() => {
 			this.installModal?.close();
 			this.installModal = null;
 			this.installAbort = null;
+			this.refreshStatusBar();
 		}, 400);
 	}
 
 	async saveSettings(): Promise<void> {
 		await this.saveData(this.settings);
+		this.applyDictationControls();
 	}
 }
 
