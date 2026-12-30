@@ -2,7 +2,7 @@
 
 **Offline speech-to-text inside Obsidian, powered by [TinyASR](https://github.com/dkaraush/tinyasr) running as WebAssembly on your device.** Dictate with your microphone or transcribe audio files into your Markdown notes — no cloud service, no account, no audio leaving your computer or phone.
 
-**Project intro page:** source in [`docs/index.html`](docs/index.html) (English) and [`docs/fa/index.html`](docs/fa/index.html) (Persian). Once GitHub Pages is enabled from `main` → `/docs`, it is published at <https://narimankhaleghi.github.io/tinyasr-obsidian-plugin/> and <https://narimankhaleghi.github.io/tinyasr-obsidian-plugin/fa/>.
+**Project intro page:** <https://narimankhaleghi.github.io/tinyasr-obsidian-plugin/> (English) and <https://narimankhaleghi.github.io/tinyasr-obsidian-plugin/fa/> (Persian), built from `docs/index.html`, `docs/fa/index.html`, `docs/styles.css` and `docs/app.js`. GitHub Pages publishes from `main` → `/docs`.
 
 > **Status: pre-release (0.1.0).** The engine, the model pipeline and the plugin code are tested in Node, a Chromium Worker harness, and inside **Obsidian 1.16.2 desktop on Linux** (engine/worker, model download/cache, audio and video file transcription, microphone dictation with a test audio device, automatic whole-system audio capture with real playback, live insertion into the active note and Persian RTL). Windows/macOS and mobile Obsidian have not been tested yet. See [Platform support](docs/PLATFORM_SUPPORT.md) for exactly what has and has not been run.
 
