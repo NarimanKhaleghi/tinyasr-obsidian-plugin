@@ -166,6 +166,10 @@ export class DictationController {
 		this.target = this.hooks.captureTarget();
 		this.source = source;
 		this.setState("preparing");
+		if (!this.hooks.host()) {
+			this.fail("The speech engine is not ready. Open Settings → TinyASR and restart the engine, then try again.");
+			return;
+		}
 		try {
 			if (settings.languageMode === "manual") {
 				await this.ensureLanguage(settings.languageCode);

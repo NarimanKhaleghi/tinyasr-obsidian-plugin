@@ -5,7 +5,6 @@
 import { Notice, PluginSettingTab, Setting, TFolder } from "obsidian";
 import type { App, DropdownComponent } from "obsidian";
 import { listAudioInputs } from "@/capture/audio-devices";
-import { electronLoopbackAvailable } from "@/capture/system-audio-capture";
 import { allAsrCodes, CATALOG, languageDisplayName, lidUntranscribableCodes, normalizeAsrCode, packById } from "@/models/catalog";
 import { describePlatform } from "@/platform/platform";
 import { choosePack, type TinyAsrSettings } from "@/settings/settings";
@@ -190,11 +189,9 @@ export class TinyAsrSettingTab extends PluginSettingTab {
 			});
 		new Setting(containerEl)
 			.setName("System audio input")
-			.setDesc(electronLoopbackAvailable()
-				? "On Obsidian desktop the default “Automatic” option captures the whole system playback directly (no share dialog, no screen video). You can also pick a specific loopback/monitor input here."
-				: "How system playback is captured. On Linux/PipeWire, PulseAudio or Windows with a loopback device (Monitor of…, Stereo Mix, virtual cable) pick it here for direct capture without a share dialog; otherwise use the screen/tab share dialog and tick “Share audio”.")
+			.setDesc("How system playback is captured. On Linux/PipeWire, PulseAudio or Windows with a loopback device (Monitor of…, Stereo Mix, virtual cable) pick it here for direct capture without a share dialog. Otherwise use the screen/tab share dialog and enable “Share audio” where the host offers it. This plugin does not use Node or Electron APIs.")
 			.addDropdown(dd => {
-				dd.addOption("", electronLoopbackAvailable() ? "Whole system audio (automatic)" : "Screen / tab share dialog");
+				dd.addOption("", "Screen / tab share dialog");
 				dd.setValue(s().systemAudioDeviceId || "");
 				dd.onChange(async v => { s().systemAudioDeviceId = v; await this.plugin.saveSettings(); this.display(); });
 				void this.fillAudioInputs(dd, "system");
@@ -276,10 +273,10 @@ export class TinyAsrSettingTab extends PluginSettingTab {
 	private systemAudioDescription(): string {
 		const c = this.plugin.capabilities;
 		const s = this.plugin.settings;
-		const route = s.systemAudioDeviceId ? "the selected loopback audio input" : electronLoopbackAvailable() ? "automatic whole-system loopback audio" : "the screen/tab share dialog";
-		if (c.isMobile) return "Phones and tablets have no system-audio API. Use the microphone or an audio/video file.";
-		if (!c.displayMedia && !s.systemAudioDeviceId) return "This window cannot share screen audio (getDisplayMedia is missing) and no loopback input is selected. Pick an audio input above or use the microphone.";
-		return `Uses ${route}. For the share dialog, enable “Share audio” (tab or screen) — if the dialog offers no audio, select a loopback/monitor input above instead. If no audio track arrives, nothing is recorded and you are told.`;
+		const route = s.systemAudioDeviceId ? "the selected loopback audio input" : "the screen/tab share dialog";
+		if (c.isMobile) return "Mobile Obsidian does not reliably expose system-audio capture. Use the microphone or transcribe an audio/video file.";
+		if (!c.displayMedia && !s.systemAudioDeviceId) return "This host does not expose screen/tab audio sharing and no loopback input is selected. Pick a loopback/monitor input above, or use the microphone or a file.";
+		return `Uses ${route}. For the share dialog, enable “Share audio” where the host offers it. If no audio track arrives, nothing is recorded and you are told.`;
 	}
 
 	private renderDiagnostics(containerEl: HTMLElement): void {

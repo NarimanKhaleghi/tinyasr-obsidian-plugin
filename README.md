@@ -11,7 +11,7 @@
 - **Dedicated TinyASR sidebar tab** — a right-sidebar panel with a status pill, language picker, **Microphone / System audio** input switch, input-device picker, main dictate button, output destination (cursor / end / new note / clipboard), live transcript, quick file/model cards and a drop zone. Open it from the ribbon or **TinyASR: Open TinyASR panel**. Everything drives the same state machine as the ribbon, status bar and hotkey, so the current input and state are visible in one place.
 - **Microphone dictation with live insertion** — committed text is written directly into the active note while you speak (default on for “At the cursor” and “At the end”). Explicit Cancel removes exactly what this session inserted; if the note is closed or edited inside the inserted range, live insertion stops cleanly and the full transcript opens for review instead. Turn live insertion off to review first, then insert at the cursor, append, copy or create a new note. Start or stop from the ribbon, the panel, the status bar, the command palette, or **Ctrl/Cmd + Shift + D**.
 - **Audio and video files** — pick or **drag and drop** an audio file (WAV, MP3, M4A/AAC, OGG/Opus, FLAC, WebM) or a video file (`mp4`, `m4v`, `mov`, `mkv`, `webm`, `ogv`, `3gp`, `ts` and related containers) onto the panel or click “Transcribe a file”. The audio track is extracted by the host media decoder (`decodeAudioData`) and resampled to 16 kHz on-device; formats the decoder cannot demux (typically AVI/MPEG/WMV) fail with a clear, actionable message instead of recording silence. Vault audio/video files also have **Transcribe with TinyASR** in their context menu.
-- **Automatic whole-system audio** — on Obsidian desktop (Electron) the System audio input captures all playback from the computer directly, with no screen-share dialog and no screen video; on hosts without that bridge it falls back to the share dialog, and you can also choose a specific loopback/monitor input (Monitor of…, Stereo Mix, virtual cable) in the panel or settings.
+- **System/tab audio (Web APIs, best effort)** — the System audio input can capture shared tab/screen audio through the standard share dialog where the host provides an audio track, or capture a loopback/monitor input (Monitor of…, Stereo Mix, virtual cable) when the host exposes one. No Node/Electron APIs are used.
 - **94 languages and variants** — every code the pinned TinyASR release offers (Persian, English, Arabic with 12 dialects, Chinese Simplified/Traditional, Japanese, Kurdish Kurmanji/Sorani, Uzbek in three scripts…), searchable by English or native name. The list is generated from the engine itself, not hand-written.
 - **Automatic language detection** — optional; the first seconds of speech pick the language among the models you have installed, with a configurable confidence threshold and fallback.
 - **Status-bar control and quick setup** — the status bar shows whether the input is the mic or system audio and the current state (ready, recording with elapsed time, transcribing or downloading %) and toggles dictation on click; Settings opens with a Quick setup block for choosing the language and preparing its model in one click.
@@ -68,11 +68,14 @@ The automatic detector recognises a few languages no model can transcribe yet (C
 
 See [docs/PRIVACY.md](docs/PRIVACY.md).
 
-## System audio
+## System / tab audio
 
-On **Obsidian desktop** the default **System audio** input captures the whole computer's playback automatically: the plugin asks Obsidian's built-in Electron host for a loopback audio stream (audio-only `getDisplayMedia` via the host's display-media request handler), so no screen-share dialog appears and no screen video is recorded. This was verified on Linux with PipeWire: a real playback (`pw-play`) of a Persian WAV was captured and transcribed live into the active note. It is an optional, runtime-probed desktop capability — the plugin does not import Node/Electron at build time and still falls back cleanly when the host does not provide it.
+System audio is best effort and depends on host Web APIs. The plugin supports two routes, both without Node/Electron APIs:
 
-Fallbacks: if automatic loopback is unavailable, the plugin opens the screen/tab share dialog and explains that “Share audio” must be enabled; if you prefer or the dialog offers no audio, pick a loopback/monitor input (PulseAudio/PipeWire “Monitor of…”, Windows “Stereo Mix”, a virtual cable) under the panel's device picker or **Settings → TinyASR → Input → System audio input**. On Obsidian mobile there is no system-audio API, so the option is not useful there. If no audio track arrives, everything is released and you are told why.
+1. **Screen/tab share dialog** (`getDisplayMedia`) — pick a tab/screen and enable “Share audio” where the host offers it. If no audio track is delivered, nothing is recorded and a clear message is shown.
+2. **Loopback/monitor audio input** — if your OS exposes a monitor/loopback device (PipeWire/PulseAudio “Monitor of…”, Windows “Stereo Mix”, a virtual cable), select it in the TinyASR panel or **Settings → TinyASR → Input → System audio input**. This uses the normal microphone capture path on that device.
+
+On mobile Obsidian, system-audio capture is not a validated/reliable path; use the microphone or transcribe an audio/video file.
 
 ## Platform status
 

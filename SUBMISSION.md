@@ -7,38 +7,31 @@ GitHub account. Source: <https://docs.obsidian.md/Plugins/Releasing/Submit+your+
 Only the repository owner (`NarimanKhaleghi`) can submit, because the directory verifies repository
 ownership through GitHub OAuth.
 
-## What is already ready
+## Current release-readiness status
 
-- Public repository with `README.md`, `LICENSE` (MIT) and `manifest.json` at the root.
-- `manifest.json`: id `tinyasr-dictation`, name `TinyASR Dictation`, version `0.1.0`, description under
-  250 characters ending in a period, author/authorUrl set.
-- `versions.json` maps `0.1.0` → `1.0.0`.
-- GitHub release `0.1.0` with matching tag and the required binary assets: `main.js`, `manifest.json`,
-  `styles.css`.
-- Release workflow rebuilds, verifies pinned checksums and re-uploads the assets.
+- Public repository with `README.md`, `LICENSE` (MIT, plugin source) and `manifest.json` at the root.
+- `manifest.json`: id `tinyasr-dictation`, name `TinyASR Dictation`, version `0.1.1`, min app `1.5.0`,
+  description under 250 characters ending in a period, author/authorUrl set, `isDesktopOnly: false`.
+- `versions.json` maps `0.1.0` → `1.0.0` and `0.1.1` → `1.5.0`.
+- The shipped plugin uses standard Web APIs only (no Node/Electron runtime APIs). CI enforces this.
+- GitHub release assets for the submitted version must include `main.js`, `manifest.json`, `styles.css`.
+- The release workflow rebuilds, runs checks, verifies pinned checksums and uploads the assets.
 - README discloses network use (downloading pinned model files) and explains how to use the plugin.
 - No telemetry, no ads, no self-updating, no account requirement.
 
-## One policy point to settle before submitting
+## Policy point (resolved)
 
-The plugin is currently `isDesktopOnly: false`. However, the optional whole-system audio capture in
-`src/capture/system-audio-capture.ts` accesses Obsidian's Electron `remote` at run time via
-`window.require("electron")`. On mobile and non-Electron hosts it is feature-detected and falls back
-to the share dialog or a loopback audio input.
+System-audio capture previously contained an optional Electron desktop bridge. That bridge was removed.
+The shipped plugin keeps `isDesktopOnly: false` and uses only Web APIs (`getUserMedia`, `getDisplayMedia`)
+plus selectable loopback/monitor audio inputs where the host exposes them. Automatic whole-system
+Electron loopback is **not** part of the shipped plugin.
 
-Obsidian's submission requirements say: if a plugin uses Node.js or Electron APIs, `isDesktopOnly`
-**must** be `true`. Automated review may flag `main.js` for this even though the call is optional.
+## Before submitting
 
-Choose one before submitting:
-
-1. **Keep automatic whole-system audio** → set `isDesktopOnly: true`, bump to `0.1.1`, publish a new
-   release. The plugin becomes desktop-only in the directory.
-2. **Keep `isDesktopOnly: false` and mobile compatibility** → remove the Electron loopback path from
-   the public build (keep share-dialog / loopback-device capture), bump to `0.1.1`, publish a new
-   release. Automatic whole-system capture is lost on platforms without a monitor device.
-3. Submit as-is and wait for the automated review result. If it rejects for this rule, pick 1 or 2.
-
-Do not try to hide the Electron access; the developer policies forbid obfuscating behaviour.
+1. Confirm the GitHub release tag matches `manifest.json` version and includes `main.js`, `manifest.json`, `styles.css`.
+2. Confirm CI is green for the release commit.
+3. Confirm `npm run build` produces a `main.js` with no Node/Electron API usage.
+4. Confirm README/PRIVACY/PLATFORM_SUPPORT claims match tested reality (validated: Obsidian 1.16.2 on Linux desktop).
 
 ## Step-by-step submission
 
@@ -60,12 +53,9 @@ and <https://docs.obsidian.md/Plugins/Releasing/Submit+your+plugin>.
 
 ## After acceptance
 
-Update the project page and README with the Community Plugins link (for example
-`https://community.obsidian.md/plugins?id=tinyasr-dictation` or the directory entry URL):
+Update the project page and README with the Community Plugins link:
 
 - `docs/index.html` and `docs/fa/index.html`: replace the "Community Plugins listing — not listed yet"
-  card copy with the link, and remove the "not listed yet" FAQ wording.
+  card copy with the listing link.
 - `README.md`: add the install-from-community instructions.
 - `CHANGELOG.md`: note the listing.
-
-The pages are published from `main` → `/docs` on GitHub Pages.

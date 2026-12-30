@@ -6,7 +6,7 @@
 import { ItemView, Notice, setIcon } from "obsidian";
 import type { App, WorkspaceLeaf } from "obsidian";
 import { listAudioInputs, type AudioInputDevice } from "@/capture/audio-devices";
-import { electronLoopbackAvailable } from "@/capture/system-audio-capture";
+import { systemAudioSupported } from "@/capture/system-audio-capture";
 import { formatTime } from "@/application/controller";
 import { languageDisplayName } from "@/models/catalog";
 import { renderNoteName } from "@/markdown/inserter";
@@ -276,7 +276,8 @@ export class TinyAsrPanelView extends ItemView {
 			if (saved && !this.devices.some(d => d.deviceId === saved)) select.createEl("option", { value: saved, text: "Saved microphone (not currently connected)" });
 			select.value = s.microphoneDeviceId;
 		} else {
-			select.createEl("option", { value: "", text: electronLoopbackAvailable() ? "Whole system audio (automatic)" : "Screen / tab share dialog" });
+			const shareLabel = systemAudioSupported() ? "Screen / tab share dialog (where supported)" : "Screen / tab share dialog (not supported on this device)";
+			select.createEl("option", { value: "", text: shareLabel });
 			const monitors = this.devices.filter(d => d.isMonitor);
 			const others = this.devices.filter(d => !d.isMonitor);
 			for (const d of monitors) select.createEl("option", { value: d.deviceId, text: `${d.label} (loopback)` });
@@ -293,7 +294,7 @@ export class TinyAsrPanelView extends ItemView {
 			const d = this.devices.find(x => x.deviceId === s.microphoneDeviceId);
 			return d ? `Microphone — ${d.label}` : s.microphoneDeviceId ? "Microphone — saved device" : "Microphone — system default";
 		}
-		if (!s.systemAudioDeviceId) return electronLoopbackAvailable() ? "System audio — automatic whole-system capture" : "System audio — screen/tab share";
+		if (!s.systemAudioDeviceId) return systemAudioSupported() ? "System audio — screen/tab share dialog" : "System audio — share dialog not supported on this device";
 		const d = this.devices.find(x => x.deviceId === s.systemAudioDeviceId);
 		return d ? `System audio — ${d.label}${d.isMonitor ? " (loopback)" : ""}` : "System audio — saved input";
 	}
@@ -334,7 +335,7 @@ export class TinyAsrPanelView extends ItemView {
 		const using = snap.source ?? source;
 		const inputText = snap.state === "recording" || snap.state === "preparing" ? this.describeSource(using) : this.inputDescription();
 		this.inputHintEl.setText(`Active input: ${inputText}`);
-		if (source === "system" && !s.systemAudioDeviceId && !electronLoopbackAvailable()) {
+		if (source === "system" && !s.systemAudioDeviceId && !systemAudioSupported()) {
 			const monitors = this.devices.filter(d => d.isMonitor);
 			this.inputHintEl.setText(`${inputText}${monitors.length ? " · loopback input available below" : " · tip: pick a loopback/monitor device if your share dialog has no audio"}`);
 		}
@@ -408,7 +409,7 @@ export class TinyAsrPanelView extends ItemView {
 			const d = this.devices.find(x => x.deviceId === s.microphoneDeviceId);
 			return d ? `Mic · ${d.label}` : "Mic · system default";
 		}
-		if (!s.systemAudioDeviceId) return electronLoopbackAvailable() ? "System audio · whole system (auto)" : "System audio · share dialog";
+		if (!s.systemAudioDeviceId) return systemAudioSupported() ? "System audio — screen/tab share dialog" : "System audio — share dialog not supported on this device";
 		const d = this.devices.find(x => x.deviceId === s.systemAudioDeviceId);
 		return d ? `System audio · ${d.label}` : "System audio · selected input";
 	}

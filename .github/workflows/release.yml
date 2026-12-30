@@ -17,7 +17,7 @@ jobs:
         with:
           node-version: 22
           cache: npm
-      - run: npm install
+      - run: npm ci
       - run: npm run lint
       - run: npm run typecheck
       - run: npm test
@@ -27,7 +27,18 @@ jobs:
           tag="${GITHUB_REF_NAME}"
           v=$(node -p "require('./manifest.json').version")
           if [ "$tag" != "$v" ]; then echo "tag $tag != manifest $v"; exit 1; fi
-          node -e "const m=require('./manifest.json');const vv=require('./versions.json');if(!vv[m.version])throw new Error('versions.json lacks '+m.version)"
+          node -e "
+            const fs=require('fs');
+            const m=JSON.parse(fs.readFileSync('./manifest.json','utf8'));
+            const vv=JSON.parse(fs.readFileSync('./versions.json','utf8'));
+            if(!vv[m.version]) throw new Error('versions.json lacks '+m.version);
+            if(vv[m.version] !== m.minAppVersion) throw new Error('versions.json['+m.version+'] != minAppVersion '+m.minAppVersion);
+            if(m.isDesktopOnly !== false) throw new Error('isDesktopOnly must be false');
+            if(!m.description.endsWith('.') || m.description.length > 250) throw new Error('description invalid');
+            const src=fs.readFileSync('./main.js','utf8');
+            for (const re of [/(^|[^.\w])require\s*\(\s*["\x27](?!obsidian["\x27]|@codemirror\/|@lezer\/)/, /window\.require\b/, /\bsetDisplayMediaRequestHandler\b/, /\bgetDisplayMediaRequestHandler\b/]) { if (re.test(src)) throw new Error('forbidden host API in main.js: '+re); }
+            console.log('release checks ok', m.version);
+          "
       - name: Verify pinned assets
         run: node scripts/verify-assets.mjs
         env:

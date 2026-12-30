@@ -24,7 +24,7 @@ jobs:
         with:
           node-version: 22
           cache: npm
-      - run: npm install
+      - run: npm ci
       - run: npm run lint
       - run: npm run typecheck
       - run: npm test
@@ -40,11 +40,18 @@ jobs:
             if (m.id !== "tinyasr-dictation") throw new Error("manifest.id");
             if (m.isDesktopOnly !== false) throw new Error("isDesktopOnly must be false");
             if (!/^[0-9]+\.[0-9]+\.[0-9]+$/.test(m.version)) throw new Error("manifest.version");
-            if (!m.description.endsWith(".") || m.description.length >= 250) throw new Error("description");
+            if (!m.description.endsWith(".") || m.description.length > 250) throw new Error("description");
             const src = require("fs").readFileSync("main.js", "utf8");
-            // Bare require(...) of Node/Electron modules would be a build-time host dependency. Member calls such as
-            // host.require("electron") are the optional runtime bridge in system-audio-capture.ts (feature-detected).
-            if (/(^|[^.\w])require\(["\x27](node:|electron|fs|path|child_process|os)["\x27]\)/.test(src)) throw new Error("desktop-only import in main.js");
+            // No Node/Electron runtime APIs: this plugin must remain cross-platform (isDesktopOnly false).
+            const forbidden = [
+              /(^|[^.\w])require\s*\(\s*["\x27](?!obsidian["\x27]|@codemirror\/|@lezer\/)/,
+              /\bfrom\s+["\x27](?:node:|electron|fs|path|child_process|os|net|http|https|crypto|stream)\b/,
+              /\bimport\s*\(\s*["\x27](?:node:|electron|fs|path|child_process|os|net|http|https|crypto|stream)\b/,
+              /window\.require\b/,
+              /\bsetDisplayMediaRequestHandler\b/,
+              /\bgetDisplayMediaRequestHandler\b/,
+            ];
+            for (const re of forbidden) { if (re.test(src)) throw new Error("forbidden host API in main.js: " + re); }
             console.log("main.js", src.length, "bytes; manifest", m.version);
           '
       - uses: actions/upload-artifact@v4
@@ -64,7 +71,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - run: npm install
+      - run: npm ci
       # every pack, the auxiliary models and both wasm builds against the pinned upstream commit
       - run: node scripts/verify-assets.mjs
         env:
@@ -79,7 +86,7 @@ jobs:
         with:
           node-version: 22
           cache: npm
-      - run: npm install
+      - run: npm ci
       - run: npx playwright install --with-deps chromium
       - name: Fetch the pinned upstream files CI needs
         run: bash scripts/fetch-upstream-ci.sh .ci-upstream en-ru-uk

@@ -47,9 +47,15 @@ export class ModelManager {
 
 	constructor(
 		private readonly store: AssetStore,
-		private readonly host: EngineHost,
+		private readonly hostProvider: () => EngineHost | null,
 		private readonly baseUrl: () => string,
 	) {}
+
+	private host(): EngineHost {
+		const host = this.hostProvider();
+		if (!host) throw new ModelManagerError("The speech engine is not ready. Open Settings → TinyASR and restart the engine, then try again.");
+		return host;
+	}
 
 	/** The URL a catalog asset is downloaded from. */
 	assetUrl(asset: string): string {
@@ -86,7 +92,7 @@ export class ModelManager {
 		await this.single(VAD, async () => {
 			const a = CATALOG.auxiliary.vad;
 			const stored = await this.obtain(VAD, a.asset, a.bytes, a.sha256, onProgress);
-			await this.host.request({ type: "SET_VAD", vad: stored.bytes });
+			await this.host().request({ type: "SET_VAD", vad: stored.bytes });
 			this.vadLoaded = true;
 		});
 	}
@@ -97,14 +103,14 @@ export class ModelManager {
 		await this.single(PARA, async () => {
 			const a = CATALOG.auxiliary.para;
 			const stored = await this.obtain(PARA, a.asset, a.bytes, a.sha256, onProgress);
-			await this.host.request({ type: "SET_PARA", para: stored.bytes });
+			await this.host().request({ type: "SET_PARA", para: stored.bytes });
 			this.paraLoaded = true;
 		});
 	}
 
 	async disableParagraphModel(): Promise<void> {
 		if (!this.paraLoaded) return;
-		await this.host.request({ type: "SET_PARA", para: null });
+		await this.host().request({ type: "SET_PARA", para: null });
 		this.paraLoaded = false;
 	}
 
@@ -119,7 +125,7 @@ export class ModelManager {
 			const stored = await this.obtain(keyPack(packId), pack.asset, pack.compressedBytes, pack.sha256, onProgress, signal);
 			onProgress?.({ phase: "loading", receivedBytes: pack.compressedBytes, totalBytes: pack.compressedBytes });
 			try {
-				await this.host.request({ type: "LOAD_MODEL", modelId: packId, asr: stored.bytes });
+				await this.host().request({ type: "LOAD_MODEL", modelId: packId, asr: stored.bytes });
 			} catch (e) {
 				// the engine rejected the bytes: drop the cache entry so the next attempt downloads again
 				await this.store.delete(keyPack(packId)).catch(() => undefined);
@@ -133,7 +139,7 @@ export class ModelManager {
 
 	async unloadPack(packId: string): Promise<void> {
 		if (!this.loadedPacks.has(packId)) return;
-		await this.host.request({ type: "UNLOAD_MODEL", modelId: packId });
+		await this.host().request({ type: "UNLOAD_MODEL", modelId: packId });
 		this.loadedPacks.delete(packId);
 	}
 
@@ -155,7 +161,7 @@ export class ModelManager {
 		await this.single(LID, async () => {
 			const a = CATALOG.auxiliary.lid;
 			const stored = await this.obtain(LID, a.asset, a.bytes, a.sha256, onProgress, signal);
-			await this.host.request({ type: "LOAD_LID", lid: stored.bytes });
+			await this.host().request({ type: "LOAD_LID", lid: stored.bytes });
 			this.lidLoaded = true;
 		});
 	}

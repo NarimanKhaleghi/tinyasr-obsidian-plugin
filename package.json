@@ -1,7 +1,7 @@
 {
 	"name": "tinyasr-obsidian-plugin",
-	"version": "0.1.0",
-	"description": "Offline speech-to-text dictation for Obsidian powered by TinyASR (WebAssembly). Audio never leaves your device.",
+	"version": "0.1.1",
+	"description": "Transcribe speech and audio files into notes on your device with TinyASR.",
 	"main": "main.js",
 	"type": "module",
 	"scripts": {

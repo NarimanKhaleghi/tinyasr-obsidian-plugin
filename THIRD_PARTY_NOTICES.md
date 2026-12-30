@@ -1,14 +1,16 @@
 # Third-party notices
 
-This plugin distributes and downloads third-party work. Everything below was verified at the pinned upstream commit on 2026-12-30 and is re-verified by `scripts/verify-assets.mjs` on every CI run.
+This plugin distributes and/or downloads third-party work. The plugin's own source code is MIT-licensed (see `LICENSE`), but the MIT license does **not** apply to third-party materials listed below; those materials remain under their own licenses.
+
+Everything below was verified at the pinned upstream commit on 2026-12-30 and is re-verified by `scripts/verify-assets.mjs` on every CI run.
 
 ## TinyASR — library, WebAssembly builds and models
 
 - **Project:** TinyASR — <https://github.com/dkaraush/tinyasr>
 - **Author:** Dmytro Karaush (dkaraush); models published by Telegram Messenger (<https://huggingface.co/TelegramMessenger/TinyASR>)
 - **Version / commit:** `c2e03f26442ab2e4b9e14c3919a85eede2f86d84` (2026-12-29), engine API/model-file version (ABI) 10
-- **License:** Apache License 2.0 (changed from GPL-3.0 on 2026-12-29). Full text: [`licenses/TinyASR-LICENSE`](licenses/TinyASR-LICENSE) (upstream `LICENSE` at the pinned commit, SHA-256 `cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30`).
-- **What is distributed:** the two unmodified WebAssembly builds are embedded in `main.js` as base64.
+- **License:** Apache License 2.0 (changed from GPL-3.0 on 2026-12-29). Full text: [`licenses/TinyASR-LICENSE`](licenses/TinyASR-LICENSE) (upstream `LICENSE` at the pinned commit, SHA-256 `cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30`). The full Apache License 2.0 text is also embedded in the generated `main.js` banner so recipients of the distributed binary receive it.
+- **What is distributed:** the two unmodified WebAssembly builds are embedded in `main.js` as base64. No Node.js or Electron runtime APIs are used by this plugin.
 
 | File | Bytes | SHA-256 |
 |---|---|---|

@@ -71,9 +71,9 @@ class TinyAsrPlugin extends Plugin {
 		if (!this.capabilities.indexedDb) new Notice("TinyASR: this device has no IndexedDB; models will be downloaded again on every restart.", 10000);
 		if (!this.capabilities.wasmSimd) new Notice("TinyASR: this device's WebAssembly has no SIMD support; speech recognition may not work here.", 10000);
 
-		// ---- model manager
+		// ---- model manager (engine may be unavailable; the getter keeps it recoverable via restart)
 		this.store = new IndexedDbAssetStore();
-		this.models = new ModelManager(this.store, this.engine!, () => this.settings.downloadBaseUrl || CATALOG.upstreamBaseUrl);
+		this.models = new ModelManager(this.store, () => this.engine, () => this.settings.downloadBaseUrl || CATALOG.upstreamBaseUrl);
 
 		// ---- controller
 		this.controller = new DictationController({
@@ -360,9 +360,16 @@ class TinyAsrPlugin extends Plugin {
 	// ------------------------------------------------------------------ engine
 
 	async startEngine(): Promise<void> {
-		this.engine?.dispose().catch(() => undefined);
+		const previous = this.engine;
 		this.engine = null;
-		if (this.models) this.models.markAllUnloaded();
+		this.models?.markAllUnloaded();
+		if (previous) {
+			try {
+				await previous.dispose();
+			} catch (e) {
+				console.warn("[TinyASR] previous engine dispose failed", e);
+			}
+		}
 		this.engine = await createEngineHost({
 			workerSource: this.settings.disableWorker ? "" : ENGINE_WORKER_SOURCE,
 			wasmRelaxedB64: TINYASR_WASM_RELAXED_B64,
@@ -377,9 +384,21 @@ class TinyAsrPlugin extends Plugin {
 
 	async restartEngine(): Promise<void> {
 		new Notice("TinyASR: restarting the engine…");
-		await this.controller.cancel();
-		await this.startEngine();
-		new Notice("TinyASR: engine restarted");
+		try {
+			await this.controller.cancel();
+		} catch (e) {
+			console.warn("[TinyASR] cancel before restart failed", e);
+		}
+		try {
+			await this.startEngine();
+			new Notice("TinyASR: engine restarted.");
+		} catch (e) {
+			const reason = e instanceof Error ? e.message : String(e);
+			console.error("[TinyASR] engine restart failed", e);
+			this.engine = null;
+			this.models?.markAllUnloaded();
+			new Notice(`TinyASR: the engine could not restart (${reason}). Check Diagnostics in Settings → TinyASR.`, 12000);
+		}
 	}
 
 	// ------------------------------------------------------------------ commands
