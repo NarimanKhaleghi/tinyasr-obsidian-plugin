@@ -42,7 +42,9 @@ jobs:
             if (!/^[0-9]+\.[0-9]+\.[0-9]+$/.test(m.version)) throw new Error("manifest.version");
             if (!m.description.endsWith(".") || m.description.length >= 250) throw new Error("description");
             const src = require("fs").readFileSync("main.js", "utf8");
-            if (/require\(["\x27](node:|electron|fs|path|child_process|os)["\x27]\)/.test(src)) throw new Error("desktop-only import in main.js");
+            // Bare require(...) of Node/Electron modules would be a build-time host dependency. Member calls such as
+            // host.require("electron") are the optional runtime bridge in system-audio-capture.ts (feature-detected).
+            if (/(^|[^.\w])require\(["\x27](node:|electron|fs|path|child_process|os)["\x27]\)/.test(src)) throw new Error("desktop-only import in main.js");
             console.log("main.js", src.length, "bytes; manifest", m.version);
           '
       - uses: actions/upload-artifact@v4
